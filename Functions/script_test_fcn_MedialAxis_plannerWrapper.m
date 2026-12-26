@@ -4,6 +4,8 @@
 % REVISION HISTORY:
 % 2026_12_23 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - First write of this test, with answers worked out by hand
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Added the BUG case for B001: a new plan forgets blocked corridors
 
 % TO DO:
 % - The function has no fast mode, so there are no FAST cases
@@ -66,6 +68,17 @@ assert(flagWasRefused);
 [route_full, route_length] = fcn_MedialAxis_plannerWrapper(polytope_vertices, [0.5 5], [7.5 5], boundary_verts, 0, 1);
 assert(isequal(route_full(1,:),[0.5 5]));
 assert(route_length>=7 && route_length<8);
+
+%% BUG case: a new plan kept the corridors blocked on the last map (MEDAX B001)
+% The row numbers of the old blocked corridors blocked unrelated corridors of
+% the new map. A new plan must forget them, and callers change nothing.
+global denylist_route_chain_ids %#ok<GVMIS>
+[polytope_vertices, boundary_verts] = fcn_INTERNAL_fourBoxes;
+fcn_MedialAxis_plannerWrapper(polytope_vertices, [0.5 2.5], [7.5 5], boundary_verts, 0, 1);
+fcn_MedialAxis_replanWrapper([3.5 5], [7.5 5], 0, 1);
+assert(~isempty(denylist_route_chain_ids)); % the replan blocked a corridor
+fcn_MedialAxis_plannerWrapper(polytope_vertices, [0.5 2.5], [7.5 5], boundary_verts, 0, 1);
+assert(isempty(denylist_route_chain_ids));  % the new plan forgot it
 
 %% Fail conditions
 if 1==0

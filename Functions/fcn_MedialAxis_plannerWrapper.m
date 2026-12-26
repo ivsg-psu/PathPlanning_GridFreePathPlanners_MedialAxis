@@ -80,6 +80,8 @@ function [route_full, route_length, route_choke] = fcn_MedialAxis_plannerWrapper
 % - Calls the graph planners by their new names (IVSG template)
 % - Moved from BoundedAStar to the MedialAxis repo. Plans with the AStar
 %   % library's fcn_AStar_planPath, which knows the nodes by their numbers
+% - Fixed bug B001: a new plan forgets the corridors blocked by earlier
+%   % replanning. It cleared only a variable of its own, not the global list
 %
 % TO DO:
 %
@@ -127,7 +129,11 @@ function [route_full, route_length, route_choke] = fcn_MedialAxis_plannerWrapper
     [adjacency_matrix, triangle_chains, nodes, finish_closest_tri, finish_closest_node] = fcn_MedialAxis_addPointToAdjacencyMatrixAndTriangleChains(finish_xy, adjacency_matrix, triangle_chains, nodes, xcc, ycc, max_side_lengths_per_tri);
 
     % loop over cost function weights
-    denylist_route_chain_ids = []; % no need to denylist any triangle chains
+    % a new plan starts with every corridor open: the row numbers of corridors
+    % blocked earlier belong to the graph just replaced. This is the global list
+    % that fcn_MedialAxis_replanWrapper adds to
+    global denylist_route_chain_ids
+    denylist_route_chain_ids = [];
     % make cost matrix
     [adjacency_matrix, cgraph, all_pts, start, finish, best_chain_idx_matrix] = fcn_MedialAxis_makeCostGraphAndAllPoints(adjacency_matrix, triangle_chains, nodes, xcc, ycc, start_closest_tri, start_closest_node, finish_closest_tri, finish_closest_node, length_cost_weight, min_corridor_width, denylist_route_chain_ids);
 
