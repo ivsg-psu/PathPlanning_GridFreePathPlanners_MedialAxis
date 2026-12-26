@@ -79,7 +79,7 @@ function [adjacency_matrix, triangle_chains, nodes, xcc, ycc, tr] = fcn_MedialAx
 % REVISION HISTORY:
 %
 % 2024, Spring by Steve Harnett
-% -- first write of function
+% - first write of function
 %
 % 2026_12_23 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - Calls fcn_MapGen_polytopesIncreaseVertexCount, the present name of

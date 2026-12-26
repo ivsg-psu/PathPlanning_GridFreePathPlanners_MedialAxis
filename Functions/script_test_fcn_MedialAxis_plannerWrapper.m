@@ -9,6 +9,7 @@
 % 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - Added the BUG case for B001: a new plan forgets blocked corridors
 % - Added cases for the plot, a wrong input and fast mode (IVSG template)
+% - Added the BUG case for B005: one or two obstacles
 
 % TO DO:
 % - (fill in items here)
@@ -134,6 +135,24 @@ fcn_MedialAxis_replanWrapper([3.5 5], [7.5 5], 0, 1);
 assert(~isempty(denylist_route_chain_ids)); % the replan blocked a corridor
 fcn_MedialAxis_plannerWrapper(polytope_vertices, [0.5 2.5], [7.5 5], boundary_verts, 0, 1);
 assert(isempty(denylist_route_chain_ids));  % the new plan forgot it
+
+%% BUG case: maps with one or two obstacles stopped the planner (MEDAX B005)
+% Two long blocks: up 1 to the gap at y = 5, 8.4 along it, and down 1, about
+% 10.4. Pruning took both junctions for dead ends, and removed everything
+room = [0 0; 10 0; 10 10; 0 10];
+twoBlocks = {[1.5 1.5; 8.5 1.5; 8.5 4.75; 1.5 4.75], [1.5 5.25; 8.5 5.25; 8.5 8.5; 1.5 8.5]};
+[routeXY, routeLength] = fcn_MedialAxis_plannerWrapper(twoBlocks, [0.8 4], [9.2 4], room, 0, 1);
+assert(isequal(routeXY(end,:),[9.2 4]));
+assert(routeLength>10 && routeLength<11.2);
+
+% One square: 0.7 to the middle of the left corridor, 2.5 down, 7 across, 2.5
+% up and 0.7 to the finish: 13.4. The line goes from triangle to triangle, so
+% it zigzags a little and is a few percent longer. Over the top: 17.4
+oneSquare = {[3 3; 7 3; 7 7; 3 7]};
+[routeXY, routeLength] = fcn_MedialAxis_plannerWrapper(oneSquare, [0.8 4], [9.2 4], room, 0, 1);
+assert(isequal(routeXY(end,:),[9.2 4]));
+assert(routeLength>12.4 && routeLength<15);
+assert(min(routeXY(:,2))<2); % below the square, the shorter side
 
 %% Fail conditions
 if 1==0

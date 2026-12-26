@@ -28,8 +28,8 @@
 % - First version of this repo, made from the IVSG template v1.10
 % - The medial-axis planner, 11 functions and their tests, came from
 %   % BoundedAStar, folder Functions/ToMedialPlanner
-% - The planner uses the AStar library, so BoundedAStar is not needed. Four
-%   % bugs fixed (B001 to B004); functions in the template's form; one new
+% - The planner uses the AStar library, so BoundedAStar is not needed. Five
+%   % bugs fixed (B001 to B005); functions in the template's form; one new
 %   % function, fcn_MedialAxis_plotGraph; three demos
 
 % TO-DO:

@@ -102,7 +102,7 @@ function [adjacency_matrix, triangle_chains, nodes, point_closest_tri, point_clo
 % REVISION HISTORY:
 %
 % 2024, Spring by Steve Harnett
-% -- first write of function
+% - first write of function
 % 2026_12_23 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - Fixed bug B009: a point closest to an existing node made a second node of
 %   % the same triangle, and the planner stopped with an error

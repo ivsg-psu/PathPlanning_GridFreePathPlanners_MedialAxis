@@ -185,7 +185,6 @@ The planner remembers its graph and the blocked corridors between calls, in two 
 ### Known limits
 
 * **The finish in the blocked corridor.** When the finish lies ahead of the vehicle in the same corridor that is blocked, fcn_MedialAxis_replanWrapper still leads straight to it, through the blocked stretch. When the first route also began in that corridor, the function can stop with an error.
-* **Fewer than three obstacles.** With two obstacles the pruning step can remove the whole graph, and the planner stops with an error.
 * **Widths are estimates.** The width of a corridor is the smallest, along it, of each triangle's longest side. Leave some margin.
 
 <a href="#pathplanning_gridfreepathplanners_medialaxis">Back to top</a>

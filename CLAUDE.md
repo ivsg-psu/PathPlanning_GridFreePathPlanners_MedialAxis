@@ -17,7 +17,7 @@
 
 ## Purpose
 MedialAxis plans a path along the middle of the corridors between obstacles, and replans when a corridor is blocked. It is for users of grid-free path planners who want alternate routes through other corridors. (from the Kit's setup message, 2026-12-26; BoundedAStar README_MEDIALAXIS.md:4)
-- **State (2026-12-26):** the planner came from BoundedAStar and works without it; no release yet. Two known faults are open: a finish inside the blocked corridor (W006), and fewer than three obstacles (W007). (from README.md, "Known limits")
+- **State (2026-12-26):** the planner came from BoundedAStar and works without it; no release yet. One known fault is open: a finish inside the blocked corridor (W006). (from README.md, "Known limits")
 
 ## Start here
 - State: `Documents/Claude/handoff.md`, `work_queue.md`, `decisions.md` (the kit's start-up hook, installed on each computer, shows Claude the top of the handoff and the open work at session start).
@@ -28,8 +28,8 @@ MedialAxis plans a path along the middle of the corridors between obstacles, and
 ## Commands
 - Demo: `script_demo_MedialAxis` from the repo root; it installs the libraries (about 370 MB the first time) and opens a menu of 3 demos.
 - Tests: one script per function, `Functions/script_test_fcn_MedialAxis_<name>.m`, 15 in all. Hidden, in `<Project_MedialAxis>\scratch`: `claudeRun_plannerTests` (12, about 10 s), `claudeRun_testMenuIcon` (2, 15 s), `claudeRun_testPanels` (1, about 60 s), `claudeRun_menu` (the main demo and its menu).
-- After any change to planning or replanning, also in scratch: `claudeRun_judgeNew` (replans against an independent answer; apart from the last line, only "right" may be above 0) and `claudeRun_routesAfter` (same routes as the first copy).
-- All tests through DebugTools, slow, not run yet here: the release check in the demo script, switched off by `if 1==0`.
+- After any change to planning or replanning, also in scratch: `claudeRun_judgeNew` (replans against an independent answer; apart from the last line, only "right" may be above 0), `claudeRun_judgeFew` (the same with one or two obstacles) and `claudeRun_routesAfter` (same routes as the first copy).
+- DebugTools' release check, all 262 test sections: `claudeRun_releaseCheck` in scratch, without the installer, 1 to 2 minutes; or the section in the demo script, switched off by `if 1==0`.
 
 ## Layout (only what differs from the profile's standard)
 - `DemoScripts/`: demo scripts run from the demo menu, with no test scripts; one explanation file each in `Documents/`.

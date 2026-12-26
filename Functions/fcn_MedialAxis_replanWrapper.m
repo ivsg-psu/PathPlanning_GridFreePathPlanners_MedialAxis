@@ -73,9 +73,9 @@ function [route_full, route_length, route_choke] = fcn_MedialAxis_replanWrapper(
 % REVISION HISTORY:
 %
 % 2024, November by Steve Harnett
-% -- first write of function
+% - first write of function
 % 2025_10_06 - S. Brennan
-% -- removed calls to fcn_check_reachability,
+% - removed calls to fcn_check_reachability,
 %    % replaced with fcn_BoundedAStar_checkReachability
 % 2026_12_23 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - Fixed bug B010: the corridor was not blocked when the old route started

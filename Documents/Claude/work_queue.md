@@ -15,32 +15,32 @@ Next IDs: Q010 · S001 · W009 · D005 · T001 · B006 · L001 · R001
 - **the replan check**: a scratch script that compares each replan with the shortest way on the triangles, after taking out the stretches reported blocked.
 
 ## Priorities
-*As of: 2026-12-26 11:54*
+*As of: 2026-12-26 12:58*
 *One card per topic, its open W- and T-items inside, ranked in the user's order (#1 first); 7 cards or fewer recommended. Only this repo's own work. Fields and rules: skill session-handoff, cards.md.*
 
 ### #1 The planner gives a right answer, or a clear refusal, on every map
-*The planner is here and works without BoundedAStar. Four bugs are fixed. Two faults are left, both named in the README as known limits.*
-- **Status:** Now
+*The planner is here and works without BoundedAStar. Five bugs are fixed. One fault is left, named in the README as a known limit.*
+- **Status:** Waiting
 - **Goal:** G1, G2
-- **What:** Handle a finish inside the blocked corridor (W006), and maps with fewer than three obstacles (W007).
-- **Why:** In the first case the new route drives into the blockage, which is the one thing replanning must not do.
+- **What:** Handle a finish inside the blocked corridor (W006).
+- **Why:** The new route drives into the blockage, which is the one thing replanning must not do.
 - **How:** A failing test first, then the fix, then the replan check.
 - **Then:** Claude prepares the first release (card 2).
 - **Next by:** Sean
-- **Next:** answer Q009; W007 needs no answer
+- **Next:** answer Q009
 - **Sean's part:** Light: one question, 2 min
-- **Duration:** Claude 1 h (a guess), Sean 2 min
-- **Can start:** now
-- **As of:** 2026-12-26 11:54
+- **Duration:** Claude 30 min (a guess), Sean 2 min
+- **Can start:** when Q009 is answered
+- **Waits on:** Sean's answer to Q009
+- **As of:** 2026-12-26 12:58
 - **W-items:**
   - W006 (Claude, waiting): a finish in the blocked corridor is never reached through the blockage; next: the failing test; Resumes when: Q009 is answered
-  - W007 (Claude, now): the planner works with one or two obstacles; next: the failing test in the item note
 
 ### #2 MedialAxis has its first release
 *Other repos can install the planner only from a release. BoundedAStar keeps its copy until there is one.*
 - **Status:** Waiting
 - **Goal:** G1
-- **What:** Compare the copy with BoundedAStar's `main`, run all tests from a fresh copy of the repo, and publish the first GitHub release.
+- **What:** Run all tests from a fresh copy of the repo, and publish the first GitHub release.
 - **Why:** The installer downloads releases, and BoundedAStar's own copy goes only after a release exists.
 - **How:** Skill merge-and-release.
 - **Then:** Sean merges and publishes.
@@ -48,12 +48,11 @@ Next IDs: Q010 · S001 · W009 · D005 · T001 · B006 · L001 · R001
 - **Next:** after card 1, run all tests from a fresh copy
 - **Sean's part:** Light: look at the demos once, merge and publish, 15 min
 - **Duration:** Claude 1 h (a guess), Sean 15 min
-- **Can start:** after W006 and W007
-- **Waits on:** W006 and W007
-- **As of:** 2026-12-26 11:54
+- **Can start:** after W006
+- **Waits on:** W006
+- **As of:** 2026-12-26 12:58
 - **W-items:**
-  - W008 (Claude, now): the planner's files here started from what is on BoundedAStar's `main`; next: compare commit dd374e3 with `main` on GitHub
-  - W005 (Claude, waiting): the first release is published and installs cleanly; next: all tests from a fresh copy; Resumes when: W006 to W008 are done
+  - W005 (Claude, waiting): the first release is published and installs cleanly; next: all tests from a fresh copy; Resumes when: W006 is done
 
 ## Waiting on the user
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix becomes a card.*
@@ -67,7 +66,7 @@ Next IDs: Q010 · S001 · W009 · D005 · T001 · B006 · L001 · R001
 
 ## Bugs (open)
 *Full B-items are kept here until closed (skill debugging).*
-- **B005** The planner stops on a map with two obstacles. Repro: blocks [1.5 1.5] to [8.5 4.75] and [1.5 5.25] to [8.5 8.5] in a 10 x 10 room, from [0.8 4] to [9.2 4]. Expected: a route. Actual: "Arrays have incompatible sizes for this operation", from `addPointToAdjacencyMatrixAndTriangleChains`. (W007)
+- 
 
 ## Rules learned (to place into the kit)
 *`L### (<who>, YYYY-MM-DD HH:MM) "<their words>" → proposed layer: global / skill / project`*
@@ -79,13 +78,16 @@ Next IDs: Q010 · S001 · W009 · D005 · T001 · B006 · L001 · R001
 ### W006 A finish inside the blocked corridor
 The finish is added to the graph after the corridor is blocked, so the piece that leads to it is open. In the replan check, all 295 such replans were wrong: 183 drove the blocked stretch, and 112 stopped with "Arrays have incompatible sizes" (neither end of the corridor is on the old route). The gap was already in the TO DO of `replanWrapper` in BoundedAStar. All 412 other replans, first to third, were right.
 
-### W007 Fewer than three obstacles (B005)
-With two obstacles the two junctions are joined by three corridors, so each has only one neighbor. `pruneGraph` counts neighbors, not corridors, takes both junctions for dead ends and removes everything. The branching count should count corridors. With one obstacle there is no junction at all (from reading, not run).
+### W007 One or two obstacles (B005), as solved
+Two junctions joined only to each other, by two or three corridors, have one neighbor each, so `pruneGraph` took them for dead ends and removed everything. A node with one neighbor now counts as a dead end only if one corridor leads there. On 24 such maps all 149 judged replans were right; those with the finish in the blocked stretch (W006) are wrong there too.
 
-### W008 Compare with BoundedAStar's `main`
-The planner was copied from the local folder at commit dd374e3, branch `claude/2026-12-26-after-release`. That repo's record of GitHub's `main` was 5454e92; whether the 23 files are the same there was not checked.
+### W008 How the copy was compared with BoundedAStar's `main`
+From that repo's git log and file dates, not from GitHub: its branch started from `main` as pulled at 5:55 AM (5454e92), and none of the 24 planner files (functions, tests, README text, slides) was changed after that pull. A change on GitHub's `main` since then would not show.
 
 ## Finished (newest first)
+- 2026-12-26 DebugTools' release check: 262 of 262 test sections pass, no warnings left (run without the installer).
+- 2026-12-26 W008 The copied planner files are those of BoundedAStar's `main` at 5454e92.
+- 2026-12-26 W007, B005 The planner works on maps with one or two obstacles.
 - 2026-12-26 W002 Templates' examples are out; README, demos and documents are this repo's own. Commits b6e1e5e, 3269a94.
 - 2026-12-26 W001 The planner is here and uses the AStar library: 6c76180 (as copied), b232b19 (AStar), 57b46ca (template form). 12 tests pass without BoundedAStar.
 - 2026-12-26 B004 The graph could not be built when two junctions lie side by side (8 of 300 random maps). Commit e52871f.

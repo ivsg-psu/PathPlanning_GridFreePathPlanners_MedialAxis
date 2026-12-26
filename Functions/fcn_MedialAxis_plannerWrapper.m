@@ -79,11 +79,11 @@ function [route_full, route_length, route_choke] = fcn_MedialAxis_plannerWrapper
 % REVISION HISTORY:
 %
 % 2024, November by Steve Harnett
-% -- first write of function
+% - first write of function
 % 2025_10_06 - S. Brennan
-% -- removed calls to fcn_check_reachability,
+% - removed calls to fcn_check_reachability,
 %    % replaced with fcn_BoundedAStar_checkReachability
-% -- removed calls to fcn_MapGen_fillPolytopeFieldsFromVertices,
+% - removed calls to fcn_MapGen_fillPolytopeFieldsFromVertices,
 %    % replaced with fcn_MapGen_polytopesFillFieldsFromVertices
 % 2026_12_24 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - Calls fcn_BoundedAStar_Astar instead of the deprecated fcn_algorithm_Astar

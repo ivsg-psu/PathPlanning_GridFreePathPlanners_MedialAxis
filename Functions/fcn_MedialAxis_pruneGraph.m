@@ -86,13 +86,15 @@ function [adjacency_matrix, triangle_chains, nodes] = fcn_MedialAxis_pruneGraph(
 % REVISION HISTORY:
 %
 % 2024, Spring by Steve Harnett
-% -- first write of function
+% - first write of function
 % 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - Moved from BoundedAStar to the MedialAxis repo
 % - In the IVSG template's form: input checks by MATLAB's own functions, fast
 %   % mode, and one plot, asked for with FigNum. Plot labels name no units
 % - Prints nothing. The plot shows the graph after pruning, no longer every
 %   % step of it
+% - Fixed bug B005: on maps with one or two obstacles, all nodes were taken
+%   % for dead ends, and nothing was left of the graph
 
 % TO-DO:
 %
@@ -205,12 +207,22 @@ while ~isequal(triangle_chains,prev_triangle_chains)
     % if a node has 2 in but 3 out we would want to treat it as 3-connected becuase it does serve that role in one direction
     % i.e. a nodes connectedness is determined by its max connectedness of max{in,out}
     max_branching_factor = max(branching_factor_inbound,branching_factor_outbound);
+    % A node with one neighbor is a dead end only if one corridor leads there.
+    % Around one or two obstacles, two nodes are joined only to each other, by
+    % two or three corridors, and there is a choice between these
+    is_kept_chain = ~cellfun(@isempty,triangle_chains(:,3));
+    chains_out = sum([triangle_chains{is_kept_chain,1}]' == 1:length(nodes),1)';
+    chains_in  = sum([triangle_chains{is_kept_chain,2}]' == 1:length(nodes),1)';
+    corridors_per_node = max(chains_out,chains_in);
+    dead_end_branching_factor = max_branching_factor;
+    has_parallel_corridors = max_branching_factor==1 & corridors_per_node>1;
+    dead_end_branching_factor(has_parallel_corridors) = corridors_per_node(has_parallel_corridors);
     %% remove through-put nodes
     prev_triangle_chains = triangle_chains; % store the current triangle chain structure before we modify it
     [adjacency_matrix, triangle_chains, nodes] = fcn_MedialAxis_removeThroughNodes(adjacency_matrix, triangle_chains, nodes, max_branching_factor, FigNum=-1);
     % TODO @sjharnett do we want to set these to zero/empty or actually remove them? Removing would require re-indexing
     %% remove dead ends
-    [adjacency_matrix, triangle_chains, nodes] = fcn_MedialAxis_removeDeadEnds(adjacency_matrix, triangle_chains, nodes, max_branching_factor, FigNum=-1);
+    [adjacency_matrix, triangle_chains, nodes] = fcn_MedialAxis_removeDeadEnds(adjacency_matrix, triangle_chains, nodes, dead_end_branching_factor, FigNum=-1);
 end % end outer while loop that loops until convergence occurs
 
 %% Plot the results (for debugging)?

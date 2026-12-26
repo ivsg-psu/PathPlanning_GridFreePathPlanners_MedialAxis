@@ -96,7 +96,7 @@ function [route_full, route_length, route_choke, route_triangle_chain, route_tri
 % REVISION HISTORY:
 %
 % 2024, Spring by Steve Harnett
-% -- first write of function
+% - first write of function
 % 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - Moved from BoundedAStar to the MedialAxis repo
 % - In the IVSG template's form: input checks by MATLAB's own functions, fast

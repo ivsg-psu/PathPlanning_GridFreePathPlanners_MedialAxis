@@ -78,7 +78,7 @@ function [triangle_chains, max_side_lengths_per_tri] = fcn_MedialAxis_addCostsTo
 % REVISION HISTORY:
 %
 % 2024, Spring by Steve Harnett
-% -- first write of function
+% - first write of function
 % 2026_12_24 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - The color limits are given their axes, so they cannot change another figure
 % 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
