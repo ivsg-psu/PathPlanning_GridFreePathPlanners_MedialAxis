@@ -6,6 +6,7 @@
 % - First write of this test, with answers worked out by hand
 % 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - Added the BUG cases for B002: replanning a second time
+% - Added the BUG case for B003: which way was ahead
 
 % TO DO:
 % - The function has no fast mode, so there are no FAST cases
@@ -96,6 +97,24 @@ fcn_MedialAxis_replanWrapper([0.4219 3.4375], [2.5 5], 0, 1);
 flagWasRefused = false;
 try
     fcn_MedialAxis_replanWrapper([4.8125 0.4531], [2.5 5], 0, 1);
+catch ME
+    flagWasRefused = contains(ME.message,'not connected');
+end
+assert(flagWasRefused);
+
+%% BUG case: the wrong end of the corridor was taken for the way ahead (B003)
+% From the left to the lower right, along the bottom. Blocked at (3.1, 0.5),
+% the vehicle turns back, to go around by the left and the middle, and is
+% stopped again at (2.3, 0.5), driving left. Both ways out of this corridor
+% are blocked: no route. The second route starts in this corridor and later
+% passes its right end, which was mistaken for the end behind the vehicle
+[polytope_vertices, boundary_verts] = fcn_INTERNAL_fourBoxes;
+finish_xy = [7.5 0.4];
+fcn_MedialAxis_plannerWrapper(polytope_vertices, [0.4 2.5], finish_xy, boundary_verts, 0, 1);
+fcn_MedialAxis_replanWrapper([3.0625 0.4531], finish_xy, 0, 1);
+flagWasRefused = false;
+try
+    fcn_MedialAxis_replanWrapper([2.3125 0.5469], finish_xy, 0, 1);
 catch ME
     flagWasRefused = contains(ME.message,'not connected');
 end

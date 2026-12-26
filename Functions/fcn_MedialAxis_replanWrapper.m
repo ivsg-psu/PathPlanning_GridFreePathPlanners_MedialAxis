@@ -84,6 +84,8 @@ function [route_full, route_length, route_choke] = fcn_MedialAxis_replanWrapper(
 % - Fixed bug B002: replanning a second time could stop although a way
 %   % exists, or drive through a corridor already reported blocked. The list
 %   % kept row numbers that mean other corridor pieces in the next call
+% - Fixed bug B003: the corridor's wrong end was taken for the way ahead when
+%   % the old route started in the corridor and passed its other end later
 
 % TO DO:
 %
@@ -156,6 +158,28 @@ function [route_full, route_length, route_choke] = fcn_MedialAxis_replanWrapper(
     % the edge from the replanning point to the end of that corridor is likely to have the same issue as the above edge
     edge_that_will_fail = find([triangle_chains{:,1}]' == replanning_node & [triangle_chains{:,2}]' == unreached_node);
 
+    % Better, when the replanning point is on the old route: the triangle that
+    % comes next on that route says which corridor failed, and which way the
+    % vehicle was driving. The order of the nodes above can mislead: a route
+    % that starts in a corridor, and goes around, may pass its other end later
+    idx_chains_with_point = find(cellfun(@(chain) ismember(start_closest_tri,chain), triangle_chains(1:num_chains_before,3)));
+    location_in_old_route = find(old_route_triangle_chain == start_closest_tri,1);
+    if ~isempty(location_in_old_route) && location_in_old_route < length(old_route_triangle_chain)
+        next_tri = old_route_triangle_chain(location_in_old_route+1);
+        for ith_chain = 1:length(idx_chains_with_point)
+            chain = triangle_chains{idx_chains_with_point(ith_chain),3};
+            if ~isempty(strfind(chain, [start_closest_tri next_tri])) %#ok<STREMP> strfind works on numbers too
+                edge_that_failed = idx_chains_with_point(ith_chain);
+                if size(triangle_chains,1) == num_chains_before
+                    edge_that_will_fail = edge_that_failed; % the point is at the corridor's first node
+                else
+                    edge_that_will_fail = num_chains_before + 2*ith_chain; % addPoint adds two pieces per split chain, this one second
+                end
+                break
+            end
+        end
+    end
+
     % TODO do we need to remove the backwards version of the above two edges as well? Recall this is a directed graph
     % edge_that_failed_bw = find([triangle_chains{:,2}]' == departed_node & [triangle_chains{:,1}]' == unreached_node);
     % edge_that_will_fail_bw = find([triangle_chains{:,2}]' == replanning_node & [triangle_chains{:,1}]' == unreached_node);
@@ -167,13 +191,12 @@ function [route_full, route_length, route_choke] = fcn_MedialAxis_replanWrapper(
     % The way back out of the corridor stays open.
     blocked_pieces = [];
     if size(triangle_chains,1) > num_chains_before
-        idx_split_chains = find(cellfun(@(chain) ismember(start_closest_tri,chain), triangle_chains(1:num_chains_before,3)));
-        for ith_split = 1:length(idx_split_chains)
-            idx_chain = idx_split_chains(ith_split);
+        for ith_split = 1:length(idx_chains_with_point)
+            idx_chain = idx_chains_with_point(ith_split);
             if ~ismember(idx_chain, denylist_route_chain_ids)
                 continue
             end
-            piece_to_corridor_end = num_chains_before + 2*ith_split; % addPoint adds two pieces per split chain, this one second
+            piece_to_corridor_end = num_chains_before + 2*ith_split;
             chain = triangle_chains{idx_chain,3};
             point_location = find(chain == start_closest_tri,1);
             % where the vehicle was when it reported this corridor. What is
