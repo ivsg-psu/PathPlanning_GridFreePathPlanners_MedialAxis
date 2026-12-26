@@ -1,5 +1,5 @@
 # Work queue: MedialAxis   (updated 2026-12-26)
-Next IDs: Q012 · S001 · W010 · D007 · T001 · B007 · L001 · R001
+Next IDs: Q012 · S001 · W010 · D007 · T001 · B008 · L001 · R001
 <!-- Kit v0.9. The kit's startup hook shows Claude this file from the top down to the Item notes, Finished or Done section, each line cut at about 260 characters: keep the important parts near the top, and every card shown (the start-up text ends with "cut for length" when it is not; long sections go below Item notes). The priorities are cards: skill session-handoff and its cards.md (template, fields, rules; Kit W084). Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -58,7 +58,7 @@ Next IDs: Q012 · S001 · W010 · D007 · T001 · B007 · L001 · R001
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix becomes a card.*
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
-- **Q010** When a vehicle has reported a MedialAxis corridor blocked, may a later route drive through that corridor from its other end? Today it may, and in 4 of 1,016 new routes it did. (A) No: close the reported stretch in both directions. A finish inside it can still be reached from the other end, up to the blockage. (B) Yes, as today: a corridor is closed only the way the vehicle was driving; the README keeps it as a known limit. (B006, W009)
+- **Q010** When a vehicle has reported a MedialAxis corridor blocked, may a later route drive through that corridor from its other end? Today it may, and in 4 of 1,016 new routes it did. (A) No: no route may drive all of a reported stretch from its other end. The planner takes another way, or says there is none. Driving in from the other end to a finish inside the corridor stays allowed. (B) Yes, as today: a corridor is closed only the way the vehicle was driving; the README keeps it as a known limit. Claude recommends (A). In the 4 cases, (A) gives a longer way twice (25.1 to 33.8, 26.2 to 35.2) and no way twice. (B006, W009)
 - **Q011** May Claude download MedialAxis's 10 libraries again (367 MB, the releases approved in Q008), into a fresh test copy in `C:\Users\snb10\Desktop\Claude\Project_MedialAxis\scratch`, to test the install as a new user gets it? (A) Yes, once, just before the release. (B) No: the release request then says the install was not tried from an empty folder. (W005)
 
 ### Tests to run
@@ -68,6 +68,7 @@ Next IDs: Q012 · S001 · W010 · D007 · T001 · B007 · L001 · R001
 ## Bugs (open)
 *Full B-items are kept here until closed (skill debugging).*
 - **B006** (found 2026-12-26 by the replan check, in a series of replans) A new route can lead through a corridor reported blocked earlier, from its other end. Seen in 3 of 648 new routes on the usual maps and 1 of 368 with one or two obstacles, only at the third replan. Case: four boxes, lower left and upper right corners [1.29 1.22 4.39 4.03; 5.85 1.19 8.59 4.36; 1.2 5.8 4.37 8.93; 5.52 5.57 8.79 8.65], from [2.5 5] to [2.5 0.4]. Replan 1 reports the stretch from (2.68, 4.89) to (0.90, 4.90) blocked; the route of replan 3, from (0.68, 2.32), drives all of it the other way. Cause: only the row of the direction driven is closed; the reverse row is a separate one. A TODO by Steve Harnett in the first version asked the same.
+- **B007** (found 2026-12-26 while checking Q010) When a corridor is reported blocked from both ends, and the finish lies just past one of the places reported, closer than the next triangle center, the planner gives a route whose last leg goes from that place into the blocked stretch. Expected: "no way around". Seen in 6 of 611 routes to a finish in a blocked corridor, all at the second or third replan. The replan check counted them as right, because it did not flag a route where it found none. Next: make the check flag it, a failing test, then the fix. Not part of Q010.
 
 ## Rules learned (to place into the kit)
 *`L### (<who>, YYYY-MM-DD HH:MM) "<their words>" → proposed layer: global / skill / project`*
