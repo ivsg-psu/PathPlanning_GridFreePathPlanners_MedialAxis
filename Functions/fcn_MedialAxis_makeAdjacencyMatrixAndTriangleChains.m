@@ -83,6 +83,10 @@ function [adjacency_matrix, triangle_chains, nodes, xcc, ycc, tr] = fcn_MedialAx
 %   % fcn_MapGen_increasePolytopeVertexCount
 % 2026_12_24 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - The header gives this function's right name
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Moved from BoundedAStar to the MedialAxis repo
+% - Fixed bug B004: the function stopped when the first corridor explored had
+%   % no triangle between its two nodes
 %
 % TO DO:
 %
@@ -215,6 +219,9 @@ function [adjacency_matrix, triangle_chains, nodes, xcc, ycc, tr] = fcn_MedialAx
         % next tri should just be neigh(node(i),j) the jth neightbor of node(i)
         next_tri = direction_choices(direction); % go a direction that hasn't been explored yet
         tris_visited = [tris_visited, next_tri];
+        % no dead end unless the search below finds one. When the next triangle
+        % is itself a node, there is no search
+        is_dead_end = 0;
         % want to keep looking while the current triangle is not a 3 connected one
         % i.e. while the last triangle visited is not a node
         while ~ismember(tris_visited(end),nodes)

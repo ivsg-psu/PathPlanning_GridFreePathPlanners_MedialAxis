@@ -4,6 +4,8 @@
 % REVISION HISTORY:
 % 2026_12_23 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - First write of this test, with answers worked out by hand
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Added the BUG case for B004: two junctions side by side
 
 % TO DO:
 % - The function has no fast mode, so there are no FAST cases
@@ -54,7 +56,28 @@ assert(max(abs(y(inCorridor)-5))<1e-9);
 %% Bug cases: figures start with 9
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-% (none yet)
+%% BUG case: two junction triangles side by side stopped the function (MEDAX B004)
+% On this map the first corridor explored has no triangle between its two
+% junctions, and the function stopped with "Unrecognized function or variable
+% 'is_dead_end'"
+lows  = [1.3 1.4; 6.2 1.1; 1.5 5.6; 6.3 6.1]; % each box's lower left corner
+highs = [4.0 3.8; 8.8 4.5; 4.1 8.9; 8.6 8.6]; % and its upper right one
+all_vertices = {[0 0; 10 0; 10 10; 0 10]};
+for ith_box = 1:4
+    all_vertices{ith_box+1} = [lows(ith_box,:); highs(ith_box,1) lows(ith_box,2); highs(ith_box,:); lows(ith_box,1) highs(ith_box,2)];
+end
+clear polytopes
+for ith_poly = length(all_vertices):-1:1
+    polytopes(ith_poly).vertices = all_vertices{ith_poly}([1:end 1],:); % close the shape
+end
+polytopes = fcn_MapGen_polytopesFillFieldsFromVertices(polytopes);
+[adjacency_matrix, triangle_chains, nodes] = fcn_MedialAxis_makeAdjacencyMatrixAndTriangleChains(polytopes, 0.5, 0);
+assert(length(triangle_chains{1,3})==2); % the first corridor: just its two junctions
+assert(isequal(adjacency_matrix,adjacency_matrix'));
+for ith_chain = 1:size(triangle_chains,1)
+    chain = triangle_chains{ith_chain,3};
+    assert(chain(1)==nodes(triangle_chains{ith_chain,1}) && chain(end)==nodes(triangle_chains{ith_chain,2}));
+end
 
 %% Fail conditions
 if 1==0
