@@ -1,5 +1,5 @@
-function iconImage = fcn_Templates_demoIcon(iconName, options)
-% fcn_Templates_demoIcon
+function iconImage = fcn_MedialAxis_demoIcon(iconName, options)
+% fcn_MedialAxis_demoIcon
 % Draws one of the demo controls' icons as a small picture, for a
 % button's CData: play, pause, the step and panel arrows, minus, plus,
 % close, start over, a check mark, and the run arrow. Icons are drawn by
@@ -8,13 +8,13 @@ function iconImage = fcn_Templates_demoIcon(iconName, options)
 % standard media symbols (Sean's table, Templates T003): a step symbol is
 % small and a panel symbol large, so the two are plainly different.
 %
-% This is the one list of the demo icons: fcn_Templates_demoPanels and
-% fcn_Templates_demoMenu both draw theirs here. Another repo copies it
+% This is the one list of the demo icons: fcn_MedialAxis_demoPanels and
+% fcn_MedialAxis_demoMenu both draw theirs here. Another repo copies it
 % renamed fcn_<Repo>_demoIcon, as for those two.
 %
 % FORMAT:
 %
-%       iconImage = fcn_Templates_demoIcon(iconName, ...
+%       iconImage = fcn_MedialAxis_demoIcon(iconName, ...
 %           (SizePixels=sizePixels), (Color=color), ...
 %           (BackgroundColor=backgroundColor), (FigNum=figNum))
 %
@@ -54,11 +54,11 @@ function iconImage = fcn_Templates_demoIcon(iconName, options)
 % EXAMPLES:
 %
 %       % A 24-pixel play triangle on a button
-%       iconImage = fcn_Templates_demoIcon('play', SizePixels=24);
+%       iconImage = fcn_MedialAxis_demoIcon('play', SizePixels=24);
 %       uicontrol('Style','pushbutton', 'CData',iconImage, 'Position',[20 20 40 40]);
 %
 %       See the script:
-%       script_test_fcn_Templates_demoIcon for a full test suite.
+%       script_test_fcn_MedialAxis_demoIcon for a full test suite.
 %
 % This function was written on 2026_12_16 by S. Brennan
 % Questions or comments? sbrennan@psu.edu
@@ -81,7 +81,7 @@ function iconImage = fcn_Templates_demoIcon(iconName, options)
 % option defaults: it has no class, size, or validator checks, so it
 % adds little time to each call. The real input checks are in the
 % gated section below, which can be skipped with FigNum=-1 or with
-% the MATLABFLAG_TEMPLATES_FLAG_CHECK_INPUTS environment variable.
+% the MATLABFLAG_MEDIALAXIS_FLAG_CHECK_INPUTS environment variable.
 arguments
     iconName
     options.SizePixels = 24                       % Width and height in pixels
@@ -103,11 +103,11 @@ else
     % Check to see if we are externally setting debug mode to be "on"
     flag_do_debug = 0; % Flag to plot the results for debugging
     flag_check_inputs = 1; % Flag to perform input checking
-    MATLABFLAG_TEMPLATES_FLAG_CHECK_INPUTS = getenv("MATLABFLAG_TEMPLATES_FLAG_CHECK_INPUTS");
-    MATLABFLAG_TEMPLATES_FLAG_DO_DEBUG = getenv("MATLABFLAG_TEMPLATES_FLAG_DO_DEBUG");
-    if ~isempty(MATLABFLAG_TEMPLATES_FLAG_CHECK_INPUTS) && ~isempty(MATLABFLAG_TEMPLATES_FLAG_DO_DEBUG)
-        flag_do_debug = str2double(MATLABFLAG_TEMPLATES_FLAG_DO_DEBUG);
-        flag_check_inputs  = str2double(MATLABFLAG_TEMPLATES_FLAG_CHECK_INPUTS);
+    MATLABFLAG_MEDIALAXIS_FLAG_CHECK_INPUTS = getenv("MATLABFLAG_MEDIALAXIS_FLAG_CHECK_INPUTS");
+    MATLABFLAG_MEDIALAXIS_FLAG_DO_DEBUG = getenv("MATLABFLAG_MEDIALAXIS_FLAG_DO_DEBUG");
+    if ~isempty(MATLABFLAG_MEDIALAXIS_FLAG_CHECK_INPUTS) && ~isempty(MATLABFLAG_MEDIALAXIS_FLAG_DO_DEBUG)
+        flag_do_debug = str2double(MATLABFLAG_MEDIALAXIS_FLAG_DO_DEBUG);
+        flag_check_inputs  = str2double(MATLABFLAG_MEDIALAXIS_FLAG_CHECK_INPUTS);
     end
 end
 
@@ -138,16 +138,16 @@ iconNames = {'play','pause','stepBack','stepForward','panelBack','panelForward',
 if 0==flag_max_speed
     if flag_check_inputs
         if ~(ischar(iconName) || isstring(iconName)) || ~any(strcmp(char(iconName), iconNames))
-            error('Templates:demoIcon:badName','iconName must be one of: %s.', strjoin(iconNames, ', '));
+            error('MedialAxis:demoIcon:badName','iconName must be one of: %s.', strjoin(iconNames, ', '));
         end
         if ~isnumeric(options.SizePixels) || ~isscalar(options.SizePixels) || options.SizePixels<4 || options.SizePixels~=round(options.SizePixels)
-            error('Templates:demoIcon:badOption','The SizePixels option must be a whole number, 4 or more.');
+            error('MedialAxis:demoIcon:badOption','The SizePixels option must be a whole number, 4 or more.');
         end
         if ~isnumeric(options.Color) || numel(options.Color)~=3 || any(options.Color<0 | options.Color>1)
-            error('Templates:demoIcon:badOption','The Color option must be [R G B], each from 0 to 1.');
+            error('MedialAxis:demoIcon:badOption','The Color option must be [R G B], each from 0 to 1.');
         end
         if ~isnumeric(options.BackgroundColor) || numel(options.BackgroundColor)~=3 || any(options.BackgroundColor<0 | options.BackgroundColor>1)
-            error('Templates:demoIcon:badOption','The BackgroundColor option must be [R G B], each from 0 to 1.');
+            error('MedialAxis:demoIcon:badOption','The BackgroundColor option must be [R G B], each from 0 to 1.');
         end
     end
 end
