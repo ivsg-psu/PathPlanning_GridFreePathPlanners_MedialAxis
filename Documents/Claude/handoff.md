@@ -1,11 +1,12 @@
-# Handoff — 2026-12-26 06:05 ET
-Was doing: kit setup (skill bc-setup); done: `CLAUDE.md` and the records are filled in, and the report `SETUP_MedialAxis.md` goes to the Kit's mailbox.
-Files touched (uncommitted): none after the setup commit (see git log). Branch `claude/2026-12-26-kit-add`.
+# Handoff — 2026-12-26 11:54 ET
+Was doing: W001 and W002 (bring in the planner, take out Templates); done, tested and committed on `claude/2026-12-26-kit-add`.
+Files touched (uncommitted): none after the records commit (see git log).
 Running now: nothing
-Next step: wait for the Kit's go-ahead, then W001: check that BoundedAStar's `main` on GitHub has the folder `DemoScripts/`, and copy the planner's 11 functions and 11 tests. Copy nothing before that.
-Open questions: Q001 to Q005 (work_queue.md, "Waiting on the user"); the Kit passes them to Sean.
-Waiting on the user: Q001 to Q005
-Gotchas found this session: the repo's README, demos, functions and images are still Templates' (W002). Two suspected bugs in the planner's blocked-corridor list, from reading only (W003, W004).
-Not checked: nothing was run in MATLAB; AStar and PlannerTools were not read (they are not approved folders here).
+Next step: W007: write the failing test for two obstacles (B005), then make `pruneGraph` count corridors, not neighbors. W008 can be done any time.
+Open questions: Q009 (a finish inside the blocked corridor)
+Waiting on the user: Q009
+Gotchas found this session: a hidden demo figure cannot be saved with its buttons (copy the axes to a plain figure). MATLAB's `strcat` drops spaces at the ends of text. The planner's bugs are in BoundedAStar's copies too: request REQ_MedialAxis_W001 sent.
+Not checked: the demos on a real screen; the release check; BoundedAStar's `main` (W008).
+Scratch tools worth keeping, in `Project_MedialAxis\scratch`: `claudeRun_plannerTests`, `claudeRun_judgeNew` (the replan check), `claudeRun_routesAfter` (same routes as the first copy), `claudeRun_menu`, `claudeRun_demoPictures`.
 Commit message ready: none pending
 Context not carried over: none

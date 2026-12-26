@@ -21,3 +21,13 @@ Affects: CLAUDE.md, .claude/, Documents/Claude/.
 The medial-axis planner gets its own repo, this one. Its 11 functions keep their names, `fcn_MedialAxis_...`, and are copied from BoundedAStar's `main` after its next merge.  ← the Kit's Q343
 Why: not given in the message.
 Affects: W001, CLAUDE.md (Purpose, Related repos).
+
+## D003 · 2026-12-26, about 6:10 AM ET · Sean Brennan, as passed on by the Kit's session (clicked in the Kit's chat, not here)
+All three draft goals. Any units, as long as all inputs agree. The README's text and the slides move here; the 7 studies stay in BoundedAStar. The global variables stay, and every new plan clears the blocked corridors. No private files.  ← Q001 A, Q002 A, Q003 A, Q004 A, Q005 A
+Why: not given in the message.
+Affects: G1 to G3, W001, W003. The "Never open" line of CLAUDE.md is unchanged until Sean confirms it in this repo's own chat.
+
+## D004 · 2026-12-26, about 6:16 AM ET · Sean Brennan (clicked in this repo's chat)
+"Remove all 29" Templates example files; "Copy now" the planner from BoundedAStar's folder; "Download them", the libraries AStar, PlannerTools and MapGen with what they need.  ← Q006 A, Q007 A, Q008 A
+Why: not given.
+Affects: W001, W002. The download came to 10 libraries, 367 MB in `Utilities/` (git-ignored).

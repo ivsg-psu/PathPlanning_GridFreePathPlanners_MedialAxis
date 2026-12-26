@@ -17,7 +17,7 @@
 
 ## Purpose
 MedialAxis plans a path along the middle of the corridors between obstacles, and replans when a corridor is blocked. It is for users of grid-free path planners who want alternate routes through other corridors. (from the Kit's setup message, 2026-12-26; BoundedAStar README_MEDIALAXIS.md:4)
-- **State (2026-12-26): the planner is not here yet.** The README, demos, functions, images and documents are still those of Templates, the lab's template repo; do not take them as a description of MedialAxis (W002). The planner's 11 functions and 11 tests are in BoundedAStar, `Functions/ToMedialPlanner/`, and come here with W001, after the Kit's go-ahead. (from README.md:1-16; file listing of both repos)
+- **State (2026-12-26):** the planner came from BoundedAStar and works without it; no release yet. Two known faults are open: a finish inside the blocked corridor (W006), and fewer than three obstacles (W007). (from README.md, "Known limits")
 
 ## Start here
 - State: `Documents/Claude/handoff.md`, `work_queue.md`, `decisions.md` (the kit's start-up hook, installed on each computer, shows Claude the top of the handoff and the open work at session start).
@@ -26,34 +26,35 @@ MedialAxis plans a path along the middle of the corridors between obstacles, and
 - Using the Claude app instead of Claude Code: paste `Documents/Claude/claude_app_project_instructions.md` into the app project's instructions.
 
 ## Commands
-For the planner: none, because its code is not here yet (W001). For the Templates example code (read, not run in this repo):
-- Demo: `script_demo_Templates` from the repo root; it installs nothing and opens a menu of 7 demos. (from script_demo_Templates.m:220-248; dependencies.json is `[]`)
-- Tests: one script per function, `Functions/script_test_fcn_Templates_<name>.m`, 4 in all. (from the Functions folder)
-- All tests, slow: the release check in the demo script, switched off by `if 1==0`; it installs DebugTools first. (from script_demo_Templates.m:175-182)
+- Demo: `script_demo_MedialAxis` from the repo root; it installs the libraries (about 370 MB the first time) and opens a menu of 3 demos.
+- Tests: one script per function, `Functions/script_test_fcn_MedialAxis_<name>.m`, 15 in all. Hidden, in `<Project_MedialAxis>\scratch`: `claudeRun_plannerTests` (12, about 10 s), `claudeRun_testMenuIcon` (2, 15 s), `claudeRun_testPanels` (1, about 60 s), `claudeRun_menu` (the main demo and its menu).
+- After any change to planning or replanning, also in scratch: `claudeRun_judgeNew` (replans against an independent answer; apart from the last line, only "right" may be above 0) and `claudeRun_routesAfter` (same routes as the first copy).
+- All tests through DebugTools, slow, not run yet here: the release check in the demo script, switched off by `if 1==0`.
 
 ## Layout (only what differs from the profile's standard)
-- `DemoScripts/`: demo scripts run from the demo menu, with no test scripts; all 7 are Templates examples. (from README.md:108)
-- `Installer/`: a verbatim copy of DebugTools' installer; never edited here. (from README.md:113)
+- `DemoScripts/`: demo scripts run from the demo menu, with no test scripts; one explanation file each in `Documents/`.
+- `Installer/`: a verbatim copy of DebugTools' installer; never edited here, it updates itself.
 
 ## Single sources ("one list in one place")
-- Libraries this repo needs: `dependencies.json`, now `[]`. (from script_demo_Templates.m:119-121)
-- Repo settings (short name, MATLAB release, folders on the path): the demo script's "Settings for this repo (EDIT HERE)". (from script_demo_Templates.m:94-117)
-- Demos in the menu: `demoList` in the demo script. (from script_demo_Templates.m:218-228)
-- IVSG BOOTSTRAP block: its source is the Templates repo; copied whole, never edited here. (from script_demo_Templates.m:263-267)
-- Files left over from Templates: the item note of W002 in `Documents/Claude/work_queue.md`.   <!-- Other files point to the list instead of copying it (example: "what never goes to the student repo: README.md, 'What stays in this repo'"). -->
+- Libraries this repo needs: `dependencies.json`.
+- Repo settings (short name, MATLAB release, folders on the path): the demo script's "Settings for this repo (EDIT HERE)".
+- Demos in the menu: `demoList` in the demo script.
+- How a graph is drawn: `fcn_MedialAxis_plotGraph`; the other functions call it.
+- IVSG BOOTSTRAP block: its source is the Templates repo; copied whole, never edited here.   <!-- Other files point to the list instead of copying it (example: "what never goes to the student repo: README.md, 'What stays in this repo'"). -->
 
 ## Conventions for this repo
-- Units and coordinates: UNCONFIRMED, waiting on Sean (Q002). The planner takes (x,y) points; only its plot labels name a unit, km. (from BoundedAStar fcn_MedialAxis_addCostsToTriangleChains.m:139-140)
-- The planner's functions keep their names, `fcn_MedialAxis_...`. (from the Kit's setup message, 2026-12-26)
+- Units: any, as long as all inputs agree; plot labels name none (D003). Points are [x y] rows.
+- The planner's functions keep their names, `fcn_MedialAxis_...`, and accept the older `flag_do_plot` by position beside `FigNum`: BoundedAStar's studies call them that way.
+- Plots have solid lines only. (Sean's rule in BoundedAStar's `CLAUDE.md`:54)
 
 ## Related repos
 - Change requests to any repo go to the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<that repo>\`, never into that repo (skill `change-requests`, KIT-D052).   <!-- kit line: update_repo_kit.ps1 keeps it current -->
-- BoundedAStar (`ivsg-psu/PathPlanning_GridFreePathPlanners_BoundedAStar`; read only from here): holds the planner until W001 copies it from `main`. The two repos are not meant to need each other afterwards. (from the Kit's setup message, 2026-12-26)
-- Libraries the planner will need (none is used yet):
-  - MapGen: `fcn_MapGen_polytopesFillFieldsFromVertices`, `fcn_MapGen_polytopesIncreaseVertexCount`. (from BoundedAStar fcn_MedialAxis_plannerWrapper.m:95-96, fcn_MedialAxis_makeAdjacencyMatrixAndTriangleChains.m:118)
-  - PlannerTools: `fcn_PlannerTools_checkReachability`. (from BoundedAStar fcn_MedialAxis_plannerWrapper.m:137)
-  - AStar: `fcn_AStar_planPath`, in place of `fcn_BoundedAStar_planPathOnGraph`; not read here. (from the Kit's setup message, 2026-12-26)
-- Templates (`ivsg-psu/Errata_MATLAB_Templates`): the source of the layout, the bootstrap block and every example file here. (from README.md:16, script_demo_Templates.m:263-267)
+- BoundedAStar (`ivsg-psu/PathPlanning_GridFreePathPlanners_BoundedAStar`; read only from here): where the planner came from (commit dd374e3). It keeps its copy until this repo has a release, and its 7 studies use the planner.
+- Libraries the planner uses:
+  - MapGen: `fcn_MapGen_polytopesFillFieldsFromVertices`, `fcn_MapGen_polytopesIncreaseVertexCount`.
+  - PlannerTools: `fcn_PlannerTools_checkReachability`.
+  - AStar: `fcn_AStar_planPath`.
+- Templates (`ivsg-psu/Errata_MATLAB_Templates`): the source of the layout, the bootstrap block and the three demo functions (`demoPanels`, `demoMenu`, `demoIcon`).
 
 ## Glossary
 - Medial axis: the edges of the Voronoi diagram, used as a graph with one edge per corridor. (from BoundedAStar README_MEDIALAXIS.md:4)
@@ -62,12 +63,14 @@ For the planner: none, because its code is not here yet (W001). For the Template
 - Choke: the narrowest estimated corridor width along a route. (from BoundedAStar fcn_MedialAxis_plannerWrapper.m:42)
 
 ## Gotchas
-What running would change (read, not run):
-- Each demo run from the menu saves `Data/answersSoFar_Templates_demo.mat`, which is git-ignored. (from script_demo_Templates.m:241, Functions/fcn_Templates_demoMenu.m:651)
-- The release check, and any demo run once `dependencies.json` lists a library, can download into `Utilities/` (git-ignored) and overwrite the tracked file in `Installer/`. (from Installer/fcn_DebugTools_autoInstallRepos.m:1261, :1625)
-- `fcn_INTERNAL_clearUtilitiesFromPathAndFolders`, switched off by `if 1==0`, deletes `Utilities/`. (from script_demo_Templates.m:150-152, :290)
-- The demoMenu test writes to the Windows temp folder, not the repo. (from Functions/script_test_fcn_Templates_demoMenu.m:572-588)
+What running changes:
+- Each demo a person runs from the menu saves `Data/answersSoFar_MedialAxis_demo.mat`, which is git-ignored.
+- The main demo can download into `Utilities/` (git-ignored) and overwrite the tracked file in `Installer/`.
+- `fcn_INTERNAL_clearUtilitiesFromPathAndFolders`, switched off by `if 1==0` in the demo script, deletes `Utilities/`.
+- The demoMenu test writes to the Windows temp folder, not the repo.
 
-The planner (in BoundedAStar until W001):
-- It keeps its graph and the denylist in the global variables `medial_axis_graph` and `denylist_route_chain_ids`. Clear the denylist before planning on another map: the planner itself does not (W003). (from BoundedAStar fcn_MedialAxis_replanWrapper.m:89-94, fcn_MedialAxis_plannerWrapper.m:128)
-- `replanWrapper` stops with an error unless `plannerWrapper` ran first. (from BoundedAStar fcn_MedialAxis_replanWrapper.m:90-92)
+The planner:
+- It keeps its graph and the denylist in the global variables `medial_axis_graph` and `denylist_route_chain_ids`; each new plan clears the denylist (B001).
+- `replanWrapper` stops with an error unless `plannerWrapper` ran first.
+- Rows that `addPoint...` adds to the corridor table are temporary: never keep their numbers between calls (B002).
+- Corridors have a direction: a blocked one is closed only the way the vehicle was driving.
