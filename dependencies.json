@@ -1,1 +1,11 @@
-[]
+[
+  {"Name": "MapGenClass",
+   "URL": "https://github.com/ivsg-psu/PathPlanning_MapTools_MapGenClassLibrary",
+   "Subfolders": ["Functions", "testFixtures", "GridMapGen"]},
+  {"Name": "AStar",
+   "URL": "https://github.com/ivsg-psu/PathPlanning_GridFreePathPlanners_AStar",
+   "Subfolders": ["Functions", "Data"]},
+  {"Name": "PlannerTools",
+   "URL": "https://github.com/ivsg-psu/PathPlanning_GridFreePathPlanners_PlannerTools",
+   "Subfolders": ["Functions"]}
+]
