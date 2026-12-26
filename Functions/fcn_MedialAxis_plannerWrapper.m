@@ -82,6 +82,8 @@ function [route_full, route_length, route_choke] = fcn_MedialAxis_plannerWrapper
 %   % library's fcn_AStar_planPath, which knows the nodes by their numbers
 % - Fixed bug B001: a new plan forgets the corridors blocked by earlier
 %   % replanning. It cleared only a variable of its own, not the global list
+% - Keeps the places that corridors are reported blocked from, for
+%   % fcn_MedialAxis_replanWrapper (its bug B002)
 %
 % TO DO:
 %
@@ -134,6 +136,9 @@ function [route_full, route_length, route_choke] = fcn_MedialAxis_plannerWrapper
     % that fcn_MedialAxis_replanWrapper adds to
     global denylist_route_chain_ids
     denylist_route_chain_ids = [];
+    % for each blocked corridor: its row number, and the triangle the vehicle
+    % was at when it reported the way ahead blocked (filled in by replanning)
+    medial_axis_graph.blocked_places = zeros(0,2);
     % make cost matrix
     [adjacency_matrix, cgraph, all_pts, start, finish, best_chain_idx_matrix] = fcn_MedialAxis_makeCostGraphAndAllPoints(adjacency_matrix, triangle_chains, nodes, xcc, ycc, start_closest_tri, start_closest_node, finish_closest_tri, finish_closest_node, length_cost_weight, min_corridor_width, denylist_route_chain_ids);
 

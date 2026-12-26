@@ -81,6 +81,9 @@ function [route_full, route_length, route_choke] = fcn_MedialAxis_replanWrapper(
 % - Calls the graph planners by their new names (IVSG template)
 % - Moved from BoundedAStar to the MedialAxis repo. Plans with the AStar
 %   % library's fcn_AStar_planPath, which knows the nodes by their numbers
+% - Fixed bug B002: replanning a second time could stop although a way
+%   % exists, or drive through a corridor already reported blocked. The list
+%   % kept row numbers that mean other corridor pieces in the next call
 
 % TO DO:
 %
@@ -158,17 +161,47 @@ function [route_full, route_length, route_choke] = fcn_MedialAxis_replanWrapper(
     % edge_that_will_fail_bw = find([triangle_chains{:,2}]' == replanning_node & [triangle_chains{:,1}]' == unreached_node);
     % denylist_route_chain_ids = [edge_that_failed, edge_that_will_fail, edge_that_failed_bw, edge_that_will_fail_bw]
 
-    % need to note the problem edge in the denylist but be sure to retain alread denylisted nodes
-    if isempty(denylist_route_chain_ids)
-        denylist_route_chain_ids = [edge_that_failed, edge_that_will_fail];
-    else
-        denylist_route_chain_ids = [denylist_route_chain_ids, edge_that_failed, edge_that_will_fail];
+    % The corridors blocked by earlier calls. When the replanning point lies in
+    % one of them, addPoint has just split it in two pieces, with new row
+    % numbers, so the piece that leads to the blocked place is blocked here.
+    % The way back out of the corridor stays open.
+    blocked_pieces = [];
+    if size(triangle_chains,1) > num_chains_before
+        idx_split_chains = find(cellfun(@(chain) ismember(start_closest_tri,chain), triangle_chains(1:num_chains_before,3)));
+        for ith_split = 1:length(idx_split_chains)
+            idx_chain = idx_split_chains(ith_split);
+            if ~ismember(idx_chain, denylist_route_chain_ids)
+                continue
+            end
+            piece_to_corridor_end = num_chains_before + 2*ith_split; % addPoint adds two pieces per split chain, this one second
+            chain = triangle_chains{idx_chain,3};
+            point_location = find(chain == start_closest_tri,1);
+            % where the vehicle was when it reported this corridor. What is
+            % blocked is ahead of that place
+            reported_tris = medial_axis_graph.blocked_places(medial_axis_graph.blocked_places(:,1)==idx_chain,2);
+            [~, reported_locations] = ismember(reported_tris, chain);
+            % an empty list: the user blocked this corridor by hand, all of it
+            if isempty(reported_locations) || any(reported_locations >= point_location)
+                blocked_pieces = [blocked_pieces, piece_to_corridor_end]; %#ok<AGROW>
+            end
+        end
     end
+
+    % Remember the failed corridor for later calls, with the place it was
+    % reported from. Only row numbers of the saved graph may be remembered:
+    % the rows that addPoint added are made anew, for other points, next time
+    edge_to_remember = edge_that_failed(edge_that_failed <= num_chains_before);
+    denylist_route_chain_ids = [denylist_route_chain_ids(:)', edge_to_remember(:)'];
+    medial_axis_graph.blocked_places = [medial_axis_graph.blocked_places; ...
+        edge_to_remember(:), repmat(start_closest_tri,numel(edge_to_remember),1)];
+
+    % all that is blocked in this call
+    blocked_chain_ids = [denylist_route_chain_ids, edge_that_will_fail(:)', blocked_pieces];
 
     [adjacency_matrix, triangle_chains, nodes, finish_closest_tri, finish_closest_node] = fcn_MedialAxis_addPointToAdjacencyMatrixAndTriangleChains(finish_xy, adjacency_matrix, triangle_chains, nodes, xcc, ycc, max_side_lengths_per_tri);
     % loop over cost function weights
     % make cost matrix
-    [adjacency_matrix, cgraph, all_pts, start, finish, best_chain_idx_matrix] = fcn_MedialAxis_makeCostGraphAndAllPoints(adjacency_matrix, triangle_chains, nodes, xcc, ycc, start_closest_tri, start_closest_node, finish_closest_tri, finish_closest_node, length_cost_weight, min_corridor_width, denylist_route_chain_ids);
+    [adjacency_matrix, cgraph, all_pts, start, finish, best_chain_idx_matrix] = fcn_MedialAxis_makeCostGraphAndAllPoints(adjacency_matrix, triangle_chains, nodes, xcc, ycc, start_closest_tri, start_closest_node, finish_closest_tri, finish_closest_node, length_cost_weight, min_corridor_width, blocked_chain_ids);
 
     %% adjacency matrix is vgraph
     vgraph = adjacency_matrix;

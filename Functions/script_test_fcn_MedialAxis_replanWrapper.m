@@ -4,6 +4,8 @@
 % REVISION HISTORY:
 % 2026_12_23 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - First write of this test, with answers worked out by hand
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Added the BUG cases for B002: replanning a second time
 
 % TO DO:
 % - The function has no fast mode, so there are no FAST cases
@@ -69,6 +71,35 @@ denylist_route_chain_ids = [];
 fcn_MedialAxis_plannerWrapper(polytope_vertices, [0.5 2.5], [7.5 5], boundary_verts, 0, 1);
 route_full = fcn_MedialAxis_replanWrapper([0.6 5], [7.5 5], 0, 1);
 assert(fcn_INTERNAL_staysOutOfBlockedPart(route_full));
+
+%% BUG case: a second replan stopped, although a way exists (MEDAX B002)
+% From the upper left, down to the lower left. The left corridor is blocked at
+% (0.5, 5.9), so the way goes over the top and down the middle, which is
+% blocked too, at (5, 7.7). What is left: back up, right, down the right side,
+% left through the middle, and down: 1.8 + 4.5 + 4.5 + 9 + 2.5, about 22.3
+[polytope_vertices, boundary_verts] = fcn_INTERNAL_fourBoxes;
+finish_xy = [0.5 2.5];
+fcn_MedialAxis_plannerWrapper(polytope_vertices, [0.5 7.5], finish_xy, boundary_verts, 0, 1);
+fcn_MedialAxis_replanWrapper([0.5469 5.9375], finish_xy, 0, 1);
+[route_full, route_length] = fcn_MedialAxis_replanWrapper([5 7.6875], finish_xy, 0, 1);
+assert(isequal(route_full(end,:),finish_xy));
+assert(route_length>21.8 && route_length<23.3);
+assert(max(route_full(:,1))>9); % down the right side
+
+%% BUG case: a corridor stays blocked also when a later replan starts in it (B002)
+% The left corridor, which goes around the lower left corner, is blocked at
+% (0.4, 3.4). The vehicle turns back and is stopped again near (4.8, 0.5), at
+% the other end of the same corridor. Both ways out are blocked: no route
+[polytope_vertices, boundary_verts] = fcn_INTERNAL_fourBoxes;
+fcn_MedialAxis_plannerWrapper(polytope_vertices, [0.5 2.5], [2.5 5], boundary_verts, 0, 1);
+fcn_MedialAxis_replanWrapper([0.4219 3.4375], [2.5 5], 0, 1);
+flagWasRefused = false;
+try
+    fcn_MedialAxis_replanWrapper([4.8125 0.4531], [2.5 5], 0, 1);
+catch ME
+    flagWasRefused = contains(ME.message,'not connected');
+end
+assert(flagWasRefused);
 
 %% Fail conditions
 if 1==0
