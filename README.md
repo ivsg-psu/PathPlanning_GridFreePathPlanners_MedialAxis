@@ -180,7 +180,7 @@ FigNum is always the last option. Without it nothing is plotted. FigNum=-1 runs 
 newRoute = fcn_MedialAxis_replanWrapper([0.5469 5.9375], [0.5 2.5], 0, 1, FigNum=2);
 ```
 
-The planner remembers its graph and the blocked corridors between calls, in two global variables, `medial_axis_graph` and `denylist_route_chain_ids`. Every new plan with fcn_MedialAxis_plannerWrapper starts with all corridors open. Because of these variables, only one map can be used at a time.
+The planner remembers its graph and the blocked corridors between calls, in two global variables, `medial_axis_graph` and `denylist_route_chain_ids`. A corridor reported blocked is closed for driving through it from either end; the way back out of it stays open. Every new plan with fcn_MedialAxis_plannerWrapper starts with all corridors open. Because of these variables, only one map can be used at a time.
 
 **The finish in the blocked corridor.** When the finish lies ahead of the vehicle in the same corridor that is blocked, the vehicle cannot know whether the blockage is before the finish or beyond it. By default fcn_MedialAxis_replanWrapper then plans no new route: the route is empty, and the fourth output is `'stopped'`. The caller then decides: end there, or call again from the same place with one of two options. The second call gives the same route as if it had been the first:
 
@@ -196,11 +196,11 @@ if strcmp(outcome,'stopped')
 end
 ```
 
-`'go around'` is a guess that the blockage is before the finish. If it is beyond the finish, the way around meets it from the other side and does not reach the finish. When no way around exists, the fourth output is `'no way around'`. The demo script_demo_MedialAxis_finishBlocked shows each case.
+`'go around'` is a guess that the blockage is before the finish. If it is beyond the finish, the way around meets it from the other side and does not reach the finish. When no way is left, wherever the finish is, the fourth output is `'no way around'`. A call that does not ask for the fourth output stops with an error instead when no way is left to a finish outside the blocked corridor. The demo script_demo_MedialAxis_finishBlocked shows each case.
 
 ### Known limits
 
-* **A blocked corridor, driven the other way.** A corridor is closed only in the direction the vehicle was driving. After several blocked corridors, a new route can, in rare cases, lead through an earlier one from its other end.
+* **A finish close to a junction.** A finish nearest to the junction at a corridor's end counts as being at that junction, not inside the corridor, even if it is a short way in.
 * **Widths are estimates.** The width of a corridor is the smallest, along it, of each triangle's longest side. Leave some margin.
 
 <a href="#pathplanning_gridfreepathplanners_medialaxis">Back to top</a>

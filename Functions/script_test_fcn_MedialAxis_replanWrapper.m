@@ -391,6 +391,39 @@ for finish_y = [6.66 6.7 6.74]
     assert(strcmp(replan_outcome,'stopped'));
 end
 
+%% BUG case: a route drove a blocked corridor from its other end (B006)
+% In the left middle corridor, going right, the way is blocked at (2.5, 5). The
+% vehicle goes around, and is right of the center when it is blocked again and
+% sent back to the left side. Straight there, through the first blocked
+% corridor from its other end, is 6 long. Around it is 1.5 + 3 times 4.5 = 15
+[polytope_vertices, boundary_verts] = fcn_INTERNAL_fourBoxes;
+fcn_MedialAxis_plannerWrapper(polytope_vertices, [2 5], [7.5 5], boundary_verts, 0, 1);
+fcn_MedialAxis_replanWrapper([2.5 5], [7.5 5], 0, 1);
+[route_full, route_length] = fcn_MedialAxis_replanWrapper([6.5 5], [0.5 5], 0, 1);
+assert(route_length>14.5 && route_length<16.5);
+assert(~any(abs(route_full(:,2)-5)<0.3 & route_full(:,1)>1 & route_full(:,1)<4.5));
+
+%% BUG case: blocked from both ends, and the finish close to one place (B007)
+% The finish is 0.2 past the first place, nearer to that triangle than to the
+% next. The second route went back there and into the blocked stretch
+[polytope_vertices, boundary_verts] = fcn_INTERNAL_fourBoxes;
+finish_xy = [1.7 5];
+fcn_MedialAxis_plannerWrapper(polytope_vertices, [0.5 2.5], finish_xy, boundary_verts, 0, 1);
+[~, ~, ~, replan_outcome] = fcn_MedialAxis_replanWrapper([1.5 5], finish_xy, 0, 1, FinishInBlockedCorridor='go around');
+assert(strcmp(replan_outcome,'new route'));
+[route_full, ~, ~, replan_outcome] = fcn_MedialAxis_replanWrapper([3.5 5], finish_xy, 0, 1, FinishInBlockedCorridor='go around');
+assert(isempty(route_full) && strcmp(replan_outcome,'no way around'));
+
+%% TEST case: no way left to a finish elsewhere, with and without output 4
+% As in the case for B002 above. With the fourth output it is a result;
+% without it, an error, as before that output existed
+[polytope_vertices, boundary_verts] = fcn_INTERNAL_fourBoxes;
+fcn_MedialAxis_plannerWrapper(polytope_vertices, [0.5 2.5], [2.5 5], boundary_verts, 0, 1);
+fcn_MedialAxis_replanWrapper([0.4219 3.4375], [2.5 5], 0, 1);
+[route_full, route_length, route_choke, replan_outcome] = fcn_MedialAxis_replanWrapper([4.8125 0.4531], [2.5 5], 0, 1);
+assert(isempty(route_full) && isnan(route_length) && isnan(route_choke));
+assert(strcmp(replan_outcome,'no way around'));
+
 %% Fail conditions
 if 1==0
     % (none yet)

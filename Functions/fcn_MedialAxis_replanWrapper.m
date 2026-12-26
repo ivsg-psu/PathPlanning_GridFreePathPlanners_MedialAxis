@@ -6,6 +6,9 @@ function [route_full, route_length, route_choke, replan_outcome] = fcn_MedialAxi
 % creates, prunes, and plans in the medial axis.  fcn_MedialAxis_replanWrapper does not form a medial
 % axis graph, rather it replans in an existing medial axis graph, while blocking the currently occupied
 % edge which is assumed to contain an issue rendering the remainder of the path infeasible.
+% A corridor reported blocked stays closed until the next new plan, for driving through it from
+% either end. The way back out of it stays open, and so does the way in from its other end to a
+% finish inside it.
 % This function uses global variables to allow the medial axis graph and the denylist of blocked
 % triangle chains to persist from the call to fcn_MedialAxis_plannerWrapper
 %
@@ -80,11 +83,11 @@ function [route_full, route_length, route_choke, replan_outcome] = fcn_MedialAxi
 %        'new route': there is a route.
 %        'stopped': the finish is in the blocked corridor, and the choice was to stop. To go on,
 %          call again with FinishInBlockedCorridor or BlockageDistance.
-%        'no way around': the finish is in the blocked corridor, and no open way leads to it.
+%        'no way around': no open way leads to the finish.
 %      For the last two, route_full is empty, route_length and route_choke are NaN. The
 %      vehicle's old route is kept, so the function can be called again from the same place
-%      with another choice. When the finish is elsewhere and no open way leads to it, the
-%      function stops with an error instead.
+%      with another choice. If this fourth output is not asked for, and no open way leads to
+%      a finish outside the blocked corridor, the function stops with an error instead.
 %
 % DEPENDENCIES:
 %
@@ -136,6 +139,10 @@ function [route_full, route_length, route_choke, replan_outcome] = fcn_MedialAxi
 % - Fixed W006: with the finish in the blocked corridor, the route went
 %   % through the blockage, or the function stopped with an error. New options
 %   % FinishInBlockedCorridor and BlockageDistance, and output replan_outcome
+% - Fixed bug B006: a later route could drive a blocked corridor from its
+%   % other end
+% - Fixed bug B007: with a corridor blocked from both ends, the last leg of a
+%   % route could go into the blocked stretch
 
 % TO-DO:
 %
@@ -348,6 +355,7 @@ nodes_before_finish = nodes;
 failed_chain = triangle_chains{edge_that_failed,3};
 failed_chain_xy = [xcc(failed_chain) ycc(failed_chain)];
 places_of_tris = [0; cumsum(hypot(diff(failed_chain_xy(:,1)),diff(failed_chain_xy(:,2))))];
+small_length = 1e-6*places_of_tris(end);
 vehicle_place = fcn_INTERNAL_placeAlongLine(start_xy, failed_chain_xy);
 finish_place = fcn_INTERNAL_placeAlongLine(finish_xy, failed_chain_xy);
 vehicle_location = find(failed_chain == start_closest_tri,1);
@@ -360,6 +368,7 @@ is_finish_in_blocked_corridor = ~isempty(finish_location) && ...
 flag_drive_on = false;
 flag_stop = false;
 if is_finish_in_blocked_corridor
+    finish_place = max(finish_place, vehicle_place + 3*small_length);
     if ~isempty(options.BlockageDistance)
         flag_drive_on = finish_place - vehicle_place < options.BlockageDistance;
     else
@@ -371,7 +380,6 @@ if is_finish_in_blocked_corridor
     % the vehicle's own. To come from the other end, the way to the finish must
     % end at a triangle beyond it, not between it and the vehicle
     wanted_location = finish_location;
-    small_length = 1e-6*places_of_tris(end);
     if ~flag_drive_on
         wanted_location = find(places_of_tris >= finish_place - small_length & places_of_tris > places_of_tris(vehicle_location) + small_length,1);
     elseif finish_location < vehicle_location
@@ -383,58 +391,93 @@ if is_finish_in_blocked_corridor
     end
 end
 
-% Up to which triangle is the corridor free? Without more information, only up
-% to the vehicle. Never up to its end, since it is reported blocked
-free_up_to = vehicle_location;
+% Up to which place is the corridor free? Without more information, only up to
+% the vehicle. Never up to its end, since it is reported blocked
+free_place = vehicle_place;
 if ~isempty(options.BlockageDistance)
-    free_up_to = max([vehicle_location; find(places_of_tris < vehicle_place + options.BlockageDistance,1,'last')]);
-    free_up_to = min(free_up_to, max(vehicle_location, length(failed_chain) - 1));
+    free_place = max(vehicle_place, vehicle_place + options.BlockageDistance - 2*small_length);
 end
 if flag_drive_on
-    free_up_to = max(free_up_to, finish_location);
-elseif is_finish_in_blocked_corridor
-    free_up_to = max(vehicle_location, min(free_up_to, finish_location - 1));
+    free_place = max(free_place, finish_place);
 end
+free_place = min(free_place, places_of_tris(end) - 2*small_length);
 
 % Remember the failed corridor for later calls: its row, the triangle it was
-% reported from, and the triangle up to which it is free. Only row numbers of
-% the saved graph may be remembered: the rows that addPoint added are made
-% anew, for other points, next time. This report replaces the earlier ones of
-% the same corridor from this place or from before it, and, when the way to the
-% finish is now said to be free, those from further on too
+% reported from, and the place up to which it is free. Only row numbers of the
+% saved graph may be remembered: the rows that addPoint added are made anew,
+% for other points, next time. This report replaces an earlier one of the same
+% corridor if the vehicle has passed that place on its route, or is still
+% there, and also if the way to the finish is now said to be free
 blocked_places = medial_axis_graph.blocked_places;
 is_same_corridor = blocked_places(:,1) == edge_that_failed;
-[~, earlier_locations] = ismember(blocked_places(:,2), failed_chain);
-blocked_places(is_same_corridor & (flag_drive_on | earlier_locations <= vehicle_location),:) = [];
-medial_axis_graph.blocked_places = [blocked_places; edge_that_failed, start_closest_tri, failed_chain(free_up_to)];
+was_passed = false(size(is_same_corridor));
+for ith_report = find(is_same_corridor)'
+    reported_tri = blocked_places(ith_report,2);
+    if isempty(location_in_old_route)
+        was_passed(ith_report) = find(failed_chain == reported_tri,1) <= vehicle_location;
+    else
+        driven_tris = old_route_triangle_chain(1:location_in_old_route);
+        was_passed(ith_report) = any(hypot(xcc(driven_tris)-xcc(reported_tri), ycc(driven_tris)-ycc(reported_tri)) <= small_length);
+    end
+end
+blocked_places(is_same_corridor & (flag_drive_on | was_passed),:) = [];
+medial_axis_graph.blocked_places = [blocked_places; edge_that_failed, start_closest_tri, free_place];
 denylist_route_chain_ids = unique([denylist_route_chain_ids(:)', edge_that_failed],'stable'); % once, also when reported again after a stop
 
-% The start and the finish have split their corridors in pieces, with new row
-% numbers. A piece of a blocked corridor is blocked too if it leads on from a
-% place where the corridor was reported, or from before it, to a place beyond
-% its free part. The way back out of the corridor stays open
+% Close what is blocked. The blockage is somewhere beyond the free part of the
+% corridor, so whoever drives from the free part to the corridor's far end, or
+% from the far end to the free part, must pass it. Every row that does so is
+% closed, in both directions. The way back out of the free part stays open, and
+% so does the way in from the far end to a finish beyond the free part. The
+% start and the finish have split their corridors in pieces: these are checked
+% too, with the true places of the start and the finish
 blocked_pieces = [];
-for ith_blocked = unique(denylist_route_chain_ids(denylist_route_chain_ids <= num_chains_before))
-    chain = triangle_chains{ith_blocked,3};
-    reports = medial_axis_graph.blocked_places(medial_axis_graph.blocked_places(:,1) == ith_blocked,2:3);
-    for ith_piece = num_chains_before+1:size(triangle_chains,1)
+all_reports = medial_axis_graph.blocked_places;
+is_finish_past_blockage = false;
+for ith_report = 1:size(all_reports,1)
+    chain = triangle_chains{all_reports(ith_report,1),3};
+    free_place_here = all_reports(ith_report,3);
+    [places, tolerance] = fcn_INTERNAL_placesOfPieceEnds(chain, xcc, ycc, start_closest_tri, start_xy, finish_closest_tri, finish_xy);
+    if is_finish_in_blocked_corridor && all_reports(ith_report,1) == edge_that_failed && finish_location < length(chain)
+        places(finish_location) = finish_place;
+    end
+    for ith_piece = 1:size(triangle_chains,1)
         piece = triangle_chains{ith_piece,3};
         if length(piece) < 2
             continue
         end
         first_location = strfind(chain, piece); %#ok<STRIFCND> strfind works on numbers too
         if isempty(first_location)
+            first_location = strfind(chain, fliplr(piece)); %#ok<STRIFCND> the other way
+        end
+        if isempty(first_location)
             continue % a piece of another corridor
         end
-        last_location = first_location(1) + length(piece) - 1;
-        % no reports: the user blocked this corridor by hand, all of it
-        flag_blocked = isempty(reports);
-        for ith_report = 1:size(reports,1)
-            reported_location = find(chain == reports(ith_report,1),1);
-            free_location = find(chain == reports(ith_report,2),1);
-            flag_blocked = flag_blocked || (reported_location >= first_location(1) && last_location > free_location);
+        end_places = places(first_location(1) + [0, length(piece)-1]);
+        if min(end_places) <= free_place_here + tolerance && max(end_places) > free_place_here + tolerance
+            blocked_pieces = [blocked_pieces, ith_piece]; %#ok<AGROW>
         end
-        if flag_blocked
+    end
+end
+
+% The way around can end at the corridor's far node, with the finish a short
+% leg from there. Was the corridor reported blocked from that end too?
+if is_finish_in_blocked_corridor && ~flag_drive_on && finish_location == length(failed_chain)
+    for ith_report = 1:size(all_reports,1)
+        if isequal(triangle_chains{all_reports(ith_report,1),3}, fliplr(failed_chain))
+            place_from_far_end = places_of_tris(end) - finish_place;
+            is_finish_past_blockage = is_finish_past_blockage || place_from_far_end > all_reports(ith_report,3) + small_length;
+        end
+    end
+end
+
+% A corridor that the user blocked by hand, in the denylist, has no report: it
+% is closed in the direction of its row, all of it
+for ith_blocked = setdiff(denylist_route_chain_ids(denylist_route_chain_ids <= num_chains_before), all_reports(:,1)')
+    chain = triangle_chains{ith_blocked,3};
+    for ith_piece = num_chains_before+1:size(triangle_chains,1)
+        piece = triangle_chains{ith_piece,3};
+        if length(piece) > 1 && ~isempty(strfind(chain, piece)) %#ok<STREMP>
             blocked_pieces = [blocked_pieces, ith_piece]; %#ok<AGROW>
         end
     end
@@ -453,7 +496,9 @@ num_nodes = length(nodes);
 vgraph(1:num_nodes+1:end) = 1;
 % check reachability
 [is_reachable, num_steps, rgraph] = fcn_PlannerTools_checkReachability(vgraph,start(3),finish(3));
-if ~is_reachable && ~is_finish_in_blocked_corridor
+is_reachable = is_reachable && ~is_finish_past_blockage;
+if ~is_reachable && ~is_finish_in_blocked_corridor && nargout < 4
+    % the caller did not ask for the outcome, so must be told in another way
     error('start and finish are not connected in medial axis graph')
 end
 
@@ -500,6 +545,29 @@ else
         route_places = places_of_tris(route_locations);
         route_full([false; route_places(:) < vehicle_place | route_places(:) > finish_place; false],:) = [];
         route_length = sum(hypot(diff(route_full(:,1)),diff(route_full(:,2))));
+    end
+
+    % A later route can come to a finish in a corridor reported before. Leave
+    % out the triangles past the finish there too
+    for ith_report = 1:size(all_reports,1)
+        chain = triangle_chains{all_reports(ith_report,1),3};
+        [is_in_chain, route_locations] = ismember(route_triangle_chain, chain);
+        if flag_drive_on || length(is_in_chain) < 2 || ~all(is_in_chain(end-1:end)) || ~any(chain(2:end-1) == finish_closest_tri)
+            continue
+        end
+        direction = sign(route_locations(end) - route_locations(end-1));
+        chain_xy = [xcc(chain) ycc(chain)];
+        chain_places = [0; cumsum(hypot(diff(chain_xy(:,1)),diff(chain_xy(:,2))))];
+        place_of_finish = fcn_INTERNAL_placeAlongLine(finish_xy, chain_xy);
+        while size(route_full,1) > 2
+            place_of_last = fcn_INTERNAL_placeAlongLine(route_full(end-1,:), chain_xy);
+            if direction*(place_of_last - place_of_finish) <= 1e-6*chain_places(end)
+                break
+            end
+            route_full(end-1,:) = [];
+        end
+        route_length = sum(hypot(diff(route_full(:,1)),diff(route_full(:,2))));
+        break
     end
 
     % set globals. A route within one triangle has no direction: the old
@@ -558,6 +626,22 @@ end % Ends main function
 %
 % See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% fcn_INTERNAL_placesOfPieceEnds
+function [places, tolerance] = fcn_INTERNAL_placesOfPieceEnds(chain, xcc, ycc, start_tri, start_xy, finish_tri, finish_xy)
+% The place of each triangle along its corridor. Inside the corridor, the
+% triangles of the start and the finish get the places of these points
+% themselves, since a triangle's center can be some way before or past them
+chain_xy = [xcc(chain) ycc(chain)];
+places = [0; cumsum(hypot(diff(chain_xy(:,1)),diff(chain_xy(:,2))))];
+tolerance = 1e-6*places(end);
+inside_location = find(chain(2:end-1) == start_tri,1) + 1;
+places(inside_location) = fcn_INTERNAL_placeAlongLine(start_xy, chain_xy);
+inside_location = find(chain(2:end-1) == finish_tri,1) + 1;
+if finish_tri ~= start_tri
+    places(inside_location) = fcn_INTERNAL_placeAlongLine(finish_xy, chain_xy);
+end
+end % Ends fcn_INTERNAL_placesOfPieceEnds
 
 %% fcn_INTERNAL_placeAlongLine
 function place = fcn_INTERNAL_placeAlongLine(point_xy, line_xy)

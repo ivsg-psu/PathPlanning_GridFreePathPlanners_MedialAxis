@@ -42,3 +42,8 @@ Affects: W006, `fcn_MedialAxis_replanWrapper`.
 "Correct, stop only when the finish is in that corridor. This forces the user to decide whether to proceed, or even whether to call the function again with an optional input argument that specifies where the blockage is within the corridor."  ← Q009, confirms the reading in D005
 Why: the user decides whether to proceed.
 Affects: W006. A second call after a stop gives the same route, and leaves the same memory, as if it had been the first.
+
+## D007 · 2026-12-26, about 4:20 PM ET · Sean Brennan (clicked in the Kit's chat; passed on by the Kit's session)
+"No, close it both ways": no route may drive all of a reported stretch from its other end; driving in from the other end to a finish inside the corridor stays allowed. "Yes, once": download the 10 libraries one time, just before the release, into a test folder in `Project_MedialAxis\scratch`.  ← Q010 A, Q011 A
+Why: not given in the message.
+Affects: B006, W009, W005.
