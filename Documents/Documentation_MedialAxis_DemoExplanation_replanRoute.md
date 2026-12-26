@@ -42,7 +42,7 @@ route3 = fcn_MedialAxis_replanWrapper([5 7.6875], finishXY, 0, 1);
 ## Try this
 
 - Block a third corridor: call `fcn_MedialAxis_replanWrapper` again from a point on the third route.
-- Keep the finish out of the blocked corridor. The planner does not handle that case yet (README, "Known limits").
+- Put the finish inside the blocked corridor. The next demo, `script_demo_MedialAxis_finishBlocked`, shows what can be done then.
 
 ## Where it is tested
 

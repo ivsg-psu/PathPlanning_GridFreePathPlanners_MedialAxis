@@ -1,6 +1,6 @@
 # Demo: a short narrow way, or a longer wide one
 
-*Script `DemoScripts/script_demo_MedialAxis_chooseWidth.m`; it calls `fcn_MedialAxis_plannerWrapper` three times. Menu option 3 of `script_demo_MedialAxis`.*
+*Script `DemoScripts/script_demo_MedialAxis_chooseWidth.m`; it calls `fcn_MedialAxis_plannerWrapper` three times. Menu option 4 of `script_demo_MedialAxis`.*
 
 ## How to run it
 

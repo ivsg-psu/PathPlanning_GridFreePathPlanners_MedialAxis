@@ -31,3 +31,9 @@ Affects: G1 to G3, W001, W003. The "Never open" line of CLAUDE.md is unchanged u
 "Remove all 29" Templates example files; "Copy now" the planner from BoundedAStar's folder; "Download them", the libraries AStar, PlannerTools and MapGen with what they need.  ← Q006 A, Q007 A, Q008 A
 Why: not given.
 Affects: W001, W002. The download came to 10 libraries, 367 MB in `Utilities/` (git-ignored).
+
+## D005 · 2026-12-26, about 3:45 PM ET · Sean Brennan (in the Kit's chat; the words were passed on by the Kit's session)
+"Each of these cases might arise under different circumstances. Would it be possible to expose an input option to the function that allows the different behaviors to occur? That would also work well with option C. Which would be a secondary optional input. Default case should probably be to simply stop whenever the corridor ahead is reported as blocked."  ← Q009
+The Kit's reading, not Sean's words: the default stop is only for a finish inside the blocked corridor; a stop is a result, not an error; when the distance to the blockage is given, it settles the case.
+Why: the cases arise under different circumstances.
+Affects: W006, `fcn_MedialAxis_replanWrapper`.

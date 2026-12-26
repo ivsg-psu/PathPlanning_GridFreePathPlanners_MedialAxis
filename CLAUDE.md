@@ -17,7 +17,7 @@
 
 ## Purpose
 MedialAxis plans a path along the middle of the corridors between obstacles, and replans when a corridor is blocked. It is for users of grid-free path planners who want alternate routes through other corridors. (from the Kit's setup message, 2026-12-26; BoundedAStar README_MEDIALAXIS.md:4)
-- **State (2026-12-26):** the planner came from BoundedAStar and works without it; no release yet. One known fault is open: a finish inside the blocked corridor (W006). (from README.md, "Known limits")
+- **State (2026-12-26):** the planner came from BoundedAStar and works without it; no release yet. One known fault is open: a blocked corridor can be driven the other way (B006). (from README.md, "Known limits")
 
 ## Start here
 - State: `Documents/Claude/handoff.md`, `work_queue.md`, `decisions.md` (the kit's start-up hook, installed on each computer, shows Claude the top of the handoff and the open work at session start).
@@ -26,9 +26,9 @@ MedialAxis plans a path along the middle of the corridors between obstacles, and
 - Using the Claude app instead of Claude Code: paste `Documents/Claude/claude_app_project_instructions.md` into the app project's instructions.
 
 ## Commands
-- Demo: `script_demo_MedialAxis` from the repo root; it installs the libraries (about 370 MB the first time) and opens a menu of 3 demos.
+- Demo: `script_demo_MedialAxis` from the repo root; it installs the libraries (about 370 MB the first time) and opens a menu of 4 demos.
 - Tests: one script per function, `Functions/script_test_fcn_MedialAxis_<name>.m`, 15 in all. Hidden, in `<Project_MedialAxis>\scratch`: `claudeRun_plannerTests` (12, about 10 s), `claudeRun_testMenuIcon` (2, 15 s), `claudeRun_testPanels` (1, about 60 s), `claudeRun_menu` (the main demo and its menu).
-- After any change to planning or replanning, also in scratch: `claudeRun_judgeNew` (replans against an independent answer; apart from the last line, only "right" may be above 0), `claudeRun_judgeFew` (the same with one or two obstacles) and `claudeRun_routesAfter` (same routes as the first copy).
+- After any change to planning or replanning, also in scratch: `claudeRun_judgeNew` (replans against an independent answer; for finishes outside the blocked corridor only "right" may be above 0), `claudeRun_judgeFew` (the same with one or two obstacles), `claudeRun_judgeFinishAhead` (a finish inside the blocked corridor, each choice against a real blockage) and `claudeRun_routesAfter` (same routes as the first copy).
 - DebugTools' release check, all 262 test sections: `claudeRun_releaseCheck` in scratch, without the installer, 1 to 2 minutes; or the section in the demo script, switched off by `if 1==0`.
 
 ## Layout (only what differs from the profile's standard)
@@ -73,4 +73,5 @@ The planner:
 - It keeps its graph and the denylist in the global variables `medial_axis_graph` and `denylist_route_chain_ids`; each new plan clears the denylist (B001).
 - `replanWrapper` stops with an error unless `plannerWrapper` ran first.
 - Rows that `addPoint...` adds to the corridor table are temporary: never keep their numbers between calls (B002).
-- Corridors have a direction: a blocked one is closed only the way the vehicle was driving.
+- Corridors have a direction: a blocked one is closed only the way the vehicle was driving (B006).
+- After a stop (`replan_outcome` 'stopped') the old route is kept, so the same place can be asked again. After a new route, a report from the same place means the way ahead on that new route.

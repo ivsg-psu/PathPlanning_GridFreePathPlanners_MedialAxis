@@ -251,7 +251,7 @@ global denylist_route_chain_ids
 denylist_route_chain_ids = [];
 % for each blocked corridor: its row number, and the triangle the vehicle
 % was at when it reported the way ahead blocked (filled in by replanning)
-medial_axis_graph.blocked_places = zeros(0,2);
+medial_axis_graph.blocked_places = zeros(0,3); % corridor, reported from, free up to
 % make cost matrix
 [adjacency_matrix, cgraph, all_pts, start, finish, best_chain_idx_matrix] = fcn_MedialAxis_makeCostGraphAndAllPoints(adjacency_matrix, triangle_chains, nodes, xcc, ycc, start_closest_tri, start_closest_node, finish_closest_tri, finish_closest_node, length_cost_weight, min_corridor_width, denylist_route_chain_ids, FigNum=-1);
 

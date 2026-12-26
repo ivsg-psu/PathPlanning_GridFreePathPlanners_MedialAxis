@@ -93,7 +93,7 @@ To get a local copy up and running follow these simple steps.
 
 3. Run the main script in the root of the folder, script_demo_MedialAxis.m. The first run downloads the libraries into ./Utilities (about 370 MB on disk), so it needs an internet connection. Later runs use the libraries already there. To force a fresh install, delete the Utilities folder and run the script again.
 
-4. Confirm it works! The script opens a menu of three demos in its own window. Click a demo (or type its number) to watch it. Close the menu with its cross button or q.
+4. Confirm it works! The script opens a menu of four demos in its own window. Click a demo (or type its number) to watch it. Close the menu with its cross button or q.
 
 <a href="#pathplanning_gridfreepathplanners_medialaxis">Back to top</a>
 
@@ -182,9 +182,25 @@ newRoute = fcn_MedialAxis_replanWrapper([0.5469 5.9375], [0.5 2.5], 0, 1, FigNum
 
 The planner remembers its graph and the blocked corridors between calls, in two global variables, `medial_axis_graph` and `denylist_route_chain_ids`. Every new plan with fcn_MedialAxis_plannerWrapper starts with all corridors open. Because of these variables, only one map can be used at a time.
 
+**The finish in the blocked corridor.** When the finish lies ahead of the vehicle in the same corridor that is blocked, the vehicle cannot know whether the blockage is before the finish or beyond it. By default fcn_MedialAxis_replanWrapper then plans no new route: the route is empty, and the fourth output is `'stopped'`. Two options change that:
+
+* `FinishInBlockedCorridor`: `'stop'` (the default); `'go around'`, to come to the finish from the corridor's other end; or `'drive on'`, straight to the finish.
+* `BlockageDistance`: how far ahead the blockage is, if known. The planner then drives on if the blockage is beyond the finish, and goes around if it is before.
+
+```matlab
+% The vehicle is at (1.5, 5), and the finish 2 ahead of it, in the same corridor
+fcn_MedialAxis_plannerWrapper(obstacles, [0.5 2.5], [3.5 5], room, 0, 1);
+[newRoute, newLength, narrowestWidth, outcome] = fcn_MedialAxis_replanWrapper([1.5 5], [3.5 5], 0, 1);
+if strcmp(outcome,'stopped')
+    newRoute = fcn_MedialAxis_replanWrapper([1.5 5], [3.5 5], 0, 1, FinishInBlockedCorridor='go around', FigNum=3);
+end
+```
+
+`'go around'` is a guess that the blockage is before the finish. If it is beyond the finish, the way around meets it from the other side and does not reach the finish. When no way around exists, the fourth output is `'no way around'`. The demo script_demo_MedialAxis_finishBlocked shows each case.
+
 ### Known limits
 
-* **The finish in the blocked corridor.** When the finish lies ahead of the vehicle in the same corridor that is blocked, fcn_MedialAxis_replanWrapper still leads straight to it, through the blocked stretch. When the first route also began in that corridor, the function can stop with an error.
+* **A blocked corridor, driven the other way.** A corridor is closed only in the direction the vehicle was driving. After several blocked corridors, a new route can, in rare cases, lead through an earlier one from its other end.
 * **Widths are estimates.** The width of a corridor is the smallest, along it, of each triangle's longest side. Leave some margin.
 
 <a href="#pathplanning_gridfreepathplanners_medialaxis">Back to top</a>

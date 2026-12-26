@@ -30,7 +30,10 @@
 %   % BoundedAStar, folder Functions/ToMedialPlanner
 % - The planner uses the AStar library, so BoundedAStar is not needed. Five
 %   % bugs fixed (B001 to B005); functions in the template's form; one new
-%   % function, fcn_MedialAxis_plotGraph; three demos
+%   % function, fcn_MedialAxis_plotGraph; four demos
+% - fcn_MedialAxis_replanWrapper: options FinishInBlockedCorridor and
+%   % BlockageDistance, and output replan_outcome, for a finish inside the
+%   % blocked corridor. The default is to stop
 
 % TO-DO:
 %
@@ -175,6 +178,7 @@ flagShowDemoMenu = true;
 demoList = {
 	'script_demo_MedialAxis_planRoute',   'Plan a route along the middle of the corridors', 'about 20 s';
 	'script_demo_MedialAxis_replanRoute', 'Plan again when a corridor is blocked',          'about 20 s';
+	'script_demo_MedialAxis_finishBlocked', 'The finish is in the blocked corridor',        'about 30 s';
 	'script_demo_MedialAxis_chooseWidth', 'A short narrow way, or a longer wide one',       'about 20 s';
 	};
 
