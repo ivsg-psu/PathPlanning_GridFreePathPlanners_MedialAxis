@@ -28,6 +28,9 @@
 % - First version of this repo, made from the IVSG template v1.10
 % - The medial-axis planner, 11 functions and their tests, came from
 %   % BoundedAStar, folder Functions/ToMedialPlanner
+% - The planner uses the AStar library, so BoundedAStar is not needed. Four
+%   % bugs fixed (B001 to B004); functions in the template's form; one new
+%   % function, fcn_MedialAxis_plotGraph; three demos
 
 % TO-DO:
 %
@@ -61,7 +64,7 @@ repoSettings.RepoShortName = 'MedialAxis';
 repoSettings.ExpectedRelease = '2025b';
 
 % Folders of this repo to add to the MATLAB path
-repoSettings.ProjectFolders = {'Functions','Data'};
+repoSettings.ProjectFolders = {'Functions','Data','DemoScripts'};
 
 % Class repos only: set to true to create the Submissions and StudentWork
 % folders. Folders go on the path only if listed in ProjectFolders above
@@ -165,11 +168,15 @@ disp('Welcome to the demo code for the MedialAxis library!')
 % gives it answers in advance (see below).
 
 % EDIT HERE: false skips the menu (for example, to only install)
-flagShowDemoMenu = false; % no demos yet
+flagShowDemoMenu = true;
 
 % EDIT HERE: the demos, one row each: the script's name (in DemoScripts),
 % its title, and about how long it takes. This is the only list of demos.
-demoList = cell(0,3);
+demoList = {
+	'script_demo_MedialAxis_planRoute',   'Plan a route along the middle of the corridors', 'about 20 s';
+	'script_demo_MedialAxis_replanRoute', 'Plan again when a corridor is blocked',          'about 20 s';
+	'script_demo_MedialAxis_chooseWidth', 'A short narrow way, or a longer wide one',       'about 20 s';
+	};
 
 if flagShowDemoMenu
 	% Under matlab -batch no one can click, so the menu is skipped, unless
