@@ -74,8 +74,8 @@ function [alternate_routes, alternate_routes_nodes, alternate_routes_chain_ids, 
 %        The R_Px2 series of R_P-points making up the route where the first column is the x-coordinate
 %        and the second column is the y-coordinate. Each route (cell) may have a different R_P.
 %
-%    alternate_routes_nodes: 1xN_R cell array where each cell contains the matrix as produced by
-%       fcn_BoundedAStar_planPathOnGraph consisting of nodes.  The matrix is R_Nx3.  Each row is a
+%    alternate_routes_nodes: 1xN_R cell array where each cell contains the matrix of the nodes
+%       along the route.  The matrix is R_Nx3.  Each row is a
 %       node, and each column is x, y, and point ID.  Each route (cell) may have a different R_N.
 %
 %    alternate_routes_chain_ids: 1xN_R cell array where each cell contains the triangle chain
@@ -95,7 +95,7 @@ function [alternate_routes, alternate_routes_nodes, alternate_routes_chain_ids, 
 %
 %   fcn_MedialAxis_makeCostGraphAndAllPoints
 %   fcn_PlannerTools_checkReachability
-%   fcn_BoundedAStar_planPathOnGraph
+%   fcn_AStar_planPath
 %   fcn_MedialAxis_processRoute
 %
 % EXAMPLES:
@@ -127,6 +127,8 @@ function [alternate_routes, alternate_routes_nodes, alternate_routes_chain_ids, 
 % - Uses the PlannerTools library, where these functions live now:
 %   % * fcn_PlannerTools_checkReachability
 % - Calls the graph planners by their new names (IVSG template)
+% - Moved from BoundedAStar to the MedialAxis repo. Plans with the AStar
+%   % library's fcn_AStar_planPath, which knows the nodes by their numbers
 
 % TO DO:
 %
@@ -180,7 +182,8 @@ function [alternate_routes, alternate_routes_nodes, alternate_routes_chain_ids, 
         hvec = zeros(1,num_nodes);
 
         % plan a path
-        [cost, route] = fcn_BoundedAStar_planPathOnGraph(vgraph, cgraph, hvec, all_pts, start, finish, [], -1);
+        [~, route_ids] = fcn_AStar_planPath(vgraph, cgraph, hvec, start(3), finish(3), FigNum=-1);
+        route = all_pts(route_ids,:); % from node numbers to rows of x, y, node number
 
         [route_full, route_length, route_choke, route_triangle_chain, route_triangle_chain_ids] = fcn_MedialAxis_processRoute(route, triangle_chains, best_chain_idx_matrix_small, xcc, ycc, start_xy, finish_xy);
 
