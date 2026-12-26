@@ -1,14 +1,17 @@
 % script_test_fcn_MedialAxis_plannerWrapper
 % Tests: fcn_MedialAxis_plannerWrapper
+%
+% IVSG template: test script v1.2 (2026-12-12)
 
 % REVISION HISTORY:
 % 2026_12_23 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - First write of this test, with answers worked out by hand
 % 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - Added the BUG case for B001: a new plan forgets blocked corridors
+% - Added cases for the plot, a wrong input and fast mode (IVSG template)
 
 % TO DO:
-% - The function has no fast mode, so there are no FAST cases
+% - (fill in items here)
 
 %% Set up the workspace
 close all
@@ -18,7 +21,7 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 %% DEMO case: straight through the middle of four boxes
-fig_num = 10001;
+figNum = 10001;
 [polytope_vertices, boundary_verts] = fcn_INTERNAL_fourBoxes;
 start_xy  = [2.5 5];
 finish_xy = [7.5 5];
@@ -27,7 +30,7 @@ length_cost_weight = 1; % the shortest route
 
 [route_full, route_length, route_choke] = fcn_MedialAxis_plannerWrapper(polytope_vertices, start_xy, finish_xy, boundary_verts, min_corridor_width, length_cost_weight);
 
-figure(fig_num); clf; hold on; axis equal;
+figure(figNum); clf; hold on; axis equal;
 cellfun(@(v) fill(v(:,1),v(:,2),[0.7 0.7 1]), polytope_vertices);
 plot(route_full(:,1),route_full(:,2),'k-','LineWidth',2);
 
@@ -54,10 +57,62 @@ catch ME
 end
 assert(flagWasRefused);
 
+%% TEST case: the plot goes into the figure asked for
+figNum = 20101;
+box = [0 0; 3.5 0; 3.5 3.5; 0 3.5]; % four equal boxes, with corridors 1 wide
+boxes = {box+[1 1], box+[5.5 1], box+[1 5.5], box+[5.5 5.5]};
+room = [0 0; 10 0; 10 10; 0 10];
+[routeXY, routeLength, narrowest] = fcn_MedialAxis_plannerWrapper(boxes, [0.5 2.5], [7.5 5], room, 0, 1, FigNum=figNum);
+figHandle = findall(groot,'Type','figure','Number',figNum);
+assert(isscalar(figHandle) && ~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: a wrong input is an error with its own ID
+box = [0 0; 3.5 0; 3.5 3.5; 0 3.5]; % four equal boxes, with corridors 1 wide
+boxes = {box+[1 1], box+[5.5 1], box+[1 5.5], box+[5.5 5.5]};
+room = [0 0; 10 0; 10 10; 0 10];
+didError = false;
+try
+    fcn_MedialAxis_plannerWrapper(boxes, [0.5 2.5], [7.5 NaN], room, 0, 1);
+catch ME
+    didError = true;
+    assert(strcmp(ME.identifier,'MedialAxis:plannerWrapper:badPoint'));
+end
+assert(didError);
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Fast mode tests: figures start with 8
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% (none: see TO DO)
+
+%% FAST case: no figure, and fast mode, give the same results
+figNum = 80001;
+close all;
+box = [0 0; 3.5 0; 3.5 3.5; 0 3.5]; % four equal boxes, with corridors 1 wide
+boxes = {box+[1 1], box+[5.5 1], box+[1 5.5], box+[5.5 5.5]};
+room = [0 0; 10 0; 10 10; 0 10];
+[routeXY, routeLength, narrowest] = fcn_MedialAxis_plannerWrapper(boxes, [0.5 2.5], [7.5 5], room, 0, 1, FigNum=[]);
+results.routeXY = routeXY; results.routeLength = routeLength; results.narrowest = narrowest;
+[routeXY, routeLength, narrowest] = fcn_MedialAxis_plannerWrapper(boxes, [0.5 2.5], [7.5 5], room, 0, 1, FigNum=-1);
+assert(isequaln(routeXY,results.routeXY) && isequaln(routeLength,results.routeLength) && isequaln(narrowest,results.narrowest));
+assert(isempty(findall(groot,'Type','figure')));
+
+%% FAST case: compare the speeds
+figNum = 80003;
+Niterations = 20;
+box = [0 0; 3.5 0; 3.5 3.5; 0 3.5]; % four equal boxes, with corridors 1 wide
+boxes = {box+[1 1], box+[5.5 1], box+[1 5.5], box+[5.5 5.5]};
+room = [0 0; 10 0; 10 10; 0 10];
+fprintf(1,'Timing %.0f calls in each of two modes (a few seconds at most)...\n', Niterations);
+tic;
+for ith_test = 1:Niterations
+    [routeXY, routeLength, narrowest] = fcn_MedialAxis_plannerWrapper(boxes, [0.5 2.5], [7.5 5], room, 0, 1, FigNum=[]);
+end
+slowTime = toc;
+tic;
+for ith_test = 1:Niterations
+    [routeXY, routeLength, narrowest] = fcn_MedialAxis_plannerWrapper(boxes, [0.5 2.5], [7.5 5], room, 0, 1, FigNum=-1);
+end
+fastTime = toc;
+fprintf(1,'Average time per call (ms): normal %.3f, fast mode %.3f\n',1000*slowTime/Niterations,1000*fastTime/Niterations);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Bug cases: figures start with 9

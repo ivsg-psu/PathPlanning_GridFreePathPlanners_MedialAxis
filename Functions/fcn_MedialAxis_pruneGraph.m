@@ -1,4 +1,4 @@
-function [adjacency_matrix, triangle_chains, nodes] = fcn_MedialAxis_pruneGraph(adjacency_matrix, triangle_chains, nodes, xcc, ycc, shrunk_polytopes, varargin)
+function [adjacency_matrix, triangle_chains, nodes] = fcn_MedialAxis_pruneGraph(adjacency_matrix, triangle_chains, nodes, xcc, ycc, shrunk_polytopes, flag_do_plot, options)
 % fcn_MedialAxis_pruneGraph
 %
 % This trims the medial axis graph, as made by fcn_MedialAxis_makeAdjacencyMatrixAndTriangleChains,
@@ -12,8 +12,13 @@ function [adjacency_matrix, triangle_chains, nodes] = fcn_MedialAxis_pruneGraph(
 %
 % FORMAT:
 %
-% [adjacency_matrix, triangle_chains, nodes] = fcn_MedialAxis_pruneGraph(adjacency_matrix, triangle_chains, nodes, xcc, ycc, shrunk_polytopes, varargin);
+%       [adjacency_matrix, triangle_chains, nodes] = ...
+%           fcn_MedialAxis_pruneGraph(...
+%           adjacency_matrix, triangle_chains, nodes, xcc, ycc, ...
+%           shrunk_polytopes, (FigNum=figNum))
 %
+% The older form, with a 1 or 0 by position after the last input for a plot or
+% none (flag_do_plot), still works. It will be removed later.
 %
 % INPUTS:
 %
@@ -42,13 +47,11 @@ function [adjacency_matrix, triangle_chains, nodes] = fcn_MedialAxis_pruneGraph(
 %
 %    shrunk_polytopes: the polytope struct array
 %
-%   (optional arguments)
-%   flag_do_plot: a 1 or 0 for flagging plotting on or off.  If ommitted, it is assumed to be 0.
+%    (OPTIONAL INPUTS, given as Name=Value pairs)
 %
-%   flag_do_plot_slow: a 1 or 0 for flagging slower plotting on or off.  If ommitted, it is assumed
-%      to be 0. This flag is different from flag_do_plot so that slower plotting actions can be con-
-%      trolled separately (e.g., a results plot at the end will be controlled by flag_do_plot but
-%      a debugging plot that prints at every iteration of a loop will be controlled by flag_do_plot_slow)
+%    FigNum: a figure number to plot results. If set to -1, skips any
+%      input checking or debugging, no figures will be generated, and sets
+%      up code to maximize speed.
 %
 % OUTPUTS:
 %    Useful variables for outputs: N - number of nodes, M - number of edges, P_M - number of triangles
@@ -65,184 +68,197 @@ function [adjacency_matrix, triangle_chains, nodes] = fcn_MedialAxis_pruneGraph(
 %
 % DEPENDENCIES:
 %
-%  -  fcn_MedialAxis_removeDeadEnds
-%  -  fcn_MedialAxis_removeThroughNodes
+%    fcn_MedialAxis_removeDeadEnds
+%    fcn_MedialAxis_removeThroughNodes
+%    fcn_MedialAxis_plotGraph
 %
 % EXAMPLES:
 %
-% See the script: script_study_voronoi_planning* for examples of the script in use.
-%        script_study_voronoi_planning - basic example of medial axis planning
-%        ||_alt_paths - example of generating several paths from the start to the finish using different corridors
-%        ||_alt_paths_from_node - example of generating several paths from an arbitrary node to the finish using different corridors
-%        ||_alt_paths_local - example of generating several paths from an each node along the initial route to the finish.  This
-%                             script has a flag for which corridors are blocked on replanning: just the next segment in the
-%                             initial route, the entire initial route, or all previously calculated routes (initial and alternate)
-%        ||_hill - example of incorporating elevation into a medial axis graph.  This script is just a WIP demonstration
-% See ../Documentation/medial_axis_planning.pptx for a flow chart of the medial axis/voronoi planning stack
+%    See the script: script_test_fcn_MedialAxis_pruneGraph
+%    for a full test suite. Documents/medial_axis_planning.pptx has a flow
+%    chart of the planner.
 %
 % This function was written Spring 2024 by Steve Harnett
 % Questions or comments? contact sjharnett@psu.edu
-
 %
+% IVSG template: function v1.2 (2026-12-16)
+
 % REVISION HISTORY:
 %
 % 2024, Spring by Steve Harnett
 % -- first write of function
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Moved from BoundedAStar to the MedialAxis repo
+% - In the IVSG template's form: input checks by MATLAB's own functions, fast
+%   % mode, and one plot, asked for with FigNum. Plot labels name no units
+% - Prints nothing. The plot shows the graph after pruning, no longer every
+%   % step of it
+
+% TO-DO:
 %
-% TO DO:
-%
-% -- fill in to-do items here.
-    %% check input arguments
-    if nargin < 6 || nargin > 7
-        error('Incorrect number of arguments');
-    end
-    % if there is no value in varargin...
-    if nargin == 6
-        % default is to assume convex obstacles as this is conservative
-        flag_do_plot_slow = 0;
-        flag_do_plot = 0;
-    end
-    % if there is a value in varargin...
-    if nargin == 7
-        % check what it is
-        if varargin{1} == 1
-            % set concave flag if it was passed in
-            flag_do_plot_slow = 0;
-            flag_do_plot = 1;
-        elseif varargin{1} == 0
-            flag_do_plot_slow = 0;
-            flag_do_plot = 0;
-        else
-            % throw error if it was passed in with an incorrect value
-            error('optional argument is the plotting flag and can either be 1 or 0')
-        end
-    end
-    if flag_do_plot
-        % plot the graph before pruning
-        figure; hold on; box on; title('medial axis graph before pruning')
-        xlabel('x [km]')
-        ylabel('y [km]')
-        for j = 2:length(shrunk_polytopes)
-            fill(shrunk_polytopes(j).vertices(:,1)',shrunk_polytopes(j).vertices(:,2),[0 0 1],'FaceAlpha',0.3)
-        end
-        for i = 1:(size(triangle_chains,1))
-            % pop off a triangle chain
-            chain_of_note = triangle_chains{i,3};
-            if isempty(chain_of_note)
-                continue
-            end
-            % plot big markers for the start and end node
-            beg_end = [chain_of_note(1) chain_of_note(end)];
-            % plot a straight line between them (this is the adjacency graph connection)
-            % plot(xcc(beg_end), ycc(beg_end), '--.','MarkerSize',20,'Color',colors{mod(color_idx,4)+1})
-            plot(xcc(beg_end), ycc(beg_end), '.','MarkerSize',20,'Color', 'k')
-            % plot the medial axis path between them (this is the curved path from the triangle chain)
-            % plot(xcc(chain_of_note), ycc(chain_of_note), '--','LineWidth',2,'Color',colors{mod(color_idx,4)+1})
-            plot(xcc(chain_of_note), ycc(chain_of_note), '--','LineWidth',2,'Color', 'k')
-        end
-    end % end flag do plot
-    % need to store previous state of triangle_chains struct to check for convergence
-    prev_triangle_chains = nan; % initialize the previous triangle_chains structure to nothing until we iterate the pruning once
-    iterand = 1;
-    % need to repeat the removal of through nodes and the pruning of dead ends until the triangle_chains structure stops changing
-    while ~isequal(triangle_chains,prev_triangle_chains)
-        %% compute branching factor (connectivity)
-        % branching factor is the number of nodes connected to each node
-        branching_factor_outbound = sum(adjacency_matrix,2)-1; % number of destination nodes per node (excluding self)
-        branching_factor_inbound = [sum(adjacency_matrix,1)-1]'; % number of departing nodes per node (excluding self)
-        % need to compare the sum of the rows and the sum of the columns.
-        % This will tell us inbound and outbound connections per node in an asymmetric graph
-        % if a node has 2 in but 3 out we would want to treat it as 3-connected becuase it does serve that role in one direction
-        % i.e. a nodes connectedness is determined by its max connectedness of max{in,out}
-        max_branching_factor = max(branching_factor_inbound,branching_factor_outbound);
-        %% remove through-put nodes
-        prev_triangle_chains = triangle_chains; % store the current triangle chain structure before we modify it
-        [adjacency_matrix, triangle_chains, nodes] = fcn_MedialAxis_removeThroughNodes(adjacency_matrix, triangle_chains, nodes, max_branching_factor, flag_do_plot);
-        if flag_do_plot
-            % plot the graph without through nodes
-            figure; hold on; box on; title('medial axis graph with through nodes removed')
-            colors = {"#A2142F","#7E2F8E","#EDB120","#0072BD"}; % some different colors
-            color_idx = 1;
-            for j = 2:length(shrunk_polytopes)
-                fill(shrunk_polytopes(j).vertices(:,1)',shrunk_polytopes(j).vertices(:,2),[0 0 1],'FaceAlpha',0.3)
-            end
-            for i = 1:(size(triangle_chains,1))
-                % pop off a triangle chain
-                chain_of_note = triangle_chains{i,3};
-                if isempty(chain_of_note)
-                    continue
-                end
-                % plot big markers for the start and end node
-                beg_end = [chain_of_note(1) chain_of_note(end)];
-                % plot a straight line between them (this is the adjacency graph connection)
-                plot(xcc(beg_end), ycc(beg_end), '--.','MarkerSize',20,'Color',colors{mod(color_idx,4)+1})
-                % plot the medial axis path between them (this is the curved path from the triangle chain)
-                plot(xcc(chain_of_note), ycc(chain_of_note), '--','LineWidth',2,'Color',colors{mod(color_idx,4)+1})
-                color_idx = color_idx + 1;
-            end
-        end
-        % TODO @sjharnett do we want to set these to zero/empty or actually remove them? Removing would require re-indexing
-        %% remove dead ends
-        [adjacency_matrix, triangle_chains, nodes] = fcn_MedialAxis_removeDeadEnds(adjacency_matrix, triangle_chains, nodes, max_branching_factor);
-        if flag_do_plot
-            % plot the graph without dead ends
-            figure; hold on; box on; title('medial axis graph with dead ends removed')
-            xlabel('x [km]')
-            ylabel('y [km]')
-            for j = 2:length(shrunk_polytopes)
-                fill(shrunk_polytopes(j).vertices(:,1)',shrunk_polytopes(j).vertices(:,2),[0 0 1],'FaceAlpha',0.3)
-            end
-            for i = 1:(size(triangle_chains,1))
-                % pop off a triangle chain
-                chain_of_note = triangle_chains{i,3};
-                if isempty(chain_of_note)
-                    continue
-                end
-                % plot big markers for the start and end node
-                beg_end = [chain_of_note(1) chain_of_note(end)];
-                % plot a straight line between them (this is the adjacency graph connection)
-                plot(xcc(beg_end), ycc(beg_end), '--.','MarkerSize',20,'Color',colors{mod(color_idx,4)+1})
-                % plot the medial axis path between them (this is the curved path from the triangle chain)
-                plot(xcc(chain_of_note), ycc(chain_of_note), '--','LineWidth',2,'Color',colors{mod(color_idx,4)+1})
-                color_idx = color_idx + 1;
-            end
-        end
-        if flag_do_plot_slow % plot entire adjacency graph for debugging
-            [r, c] = find(adjacency_matrix);
-            for j = 1:length(r)
-                idx_chain_rc = find([triangle_chains{:,1}]'== r(j) & [triangle_chains{:,2}]'== c(j));
-                if length(idx_chain_rc)>=1
-                    plot(xcc(nodes([r((j)) c((j))])), ycc(nodes([r((j)) c((j))])), '--.','MarkerSize',10,'Color','g')
-                else
-                    plot(xcc(nodes([r((j)) c((j))])), ycc(nodes([r((j)) c((j))])), '--.','MarkerSize',10,'LineWidth',3,'Color','r')
-                end
-            end
-        end
-        sprintf('loop has iterated %i times',iterand)
-        iterand = iterand + 1;
-    end % end outer while loop that loops until convergence occurs
-    if flag_do_plot
-        % plot the graph after pruning has converged
-        figure; hold on; box on; title('medial axis graph after pruning')
-        xlabel('x [km]')
-        ylabel('y [km]')
-        for j = 2:length(shrunk_polytopes)
-            fill(shrunk_polytopes(j).vertices(:,1)',shrunk_polytopes(j).vertices(:,2),[0 0 1],'FaceAlpha',0.3)
-        end
-        for i = 1:(size(triangle_chains,1))
-            % pop off a triangle chain
-            chain_of_note = triangle_chains{i,3};
-            if isempty(chain_of_note)
-                continue
-            end
-            % plot big markers for the start and end node
-            beg_end = [chain_of_note(1) chain_of_note(end)];
-            % plot a straight line between them (this is the adjacency graph connection)
-            % plot(xcc(beg_end), ycc(beg_end), '--.','MarkerSize',20,'Color',colors{mod(color_idx,4)+1})
-            plot(xcc(beg_end), ycc(beg_end), '.','MarkerSize',20,'Color', 'k')
-            % plot the medial axis path between them (this is the curved path from the triangle chain)
-            % plot(xcc(chain_of_note), ycc(chain_of_note), '--','LineWidth',2,'Color',colors{mod(color_idx,4)+1})
-            plot(xcc(chain_of_note), ycc(chain_of_note), '--','LineWidth',2,'Color', 'k')
-        end
-    end % end flag do plot
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu
+% - (fill in items here)
+
+% Declare the inputs. This block only names the inputs and sets the option
+% defaults. The real input checks are in the gated section below, which can be
+% skipped with FigNum=-1 or with the MATLABFLAG_MEDIALAXIS_FLAG_CHECK_INPUTS
+% environment variable.
+arguments
+    adjacency_matrix
+    triangle_chains
+    nodes
+    xcc
+    ycc
+    shrunk_polytopes
+    flag_do_plot = [] % by position, as in older code: 1 to plot, 0 not to
+    options.FigNum = [] % Figure to plot into; [] for no plot, -1 for fast mode
 end
+
+% The older form: a 1 asks for a plot, in a new figure
+if isequal(flag_do_plot,1) && isempty(options.FigNum)
+    newFigure = figure;
+    options.FigNum = newFigure.Number;
+elseif ~isempty(flag_do_plot) && ~isequal(flag_do_plot,0) && ~isequal(flag_do_plot,1)
+    error('MedialAxis:pruneGraph:badOption','flag_do_plot must be 1 or 0. Better: leave it out, and give FigNum.');
+end
+
+%% Debugging and Input checks
+
+% Check if flag_max_speed set. This occurs if the FigNum option is given
+% a value of -1, which is not a valid figure number.
+flag_max_speed = 0; % The default. This runs code with all error checking
+if isequal(options.FigNum,-1)
+    flag_do_debug = 0; % Flag to plot the results for debugging
+    flag_check_inputs = 0; % Flag to perform input checking
+    flag_max_speed = 1;
+else
+    % Check to see if we are externally setting debug mode to be "on"
+    flag_do_debug = 0; % Flag to plot the results for debugging
+    flag_check_inputs = 1; % Flag to perform input checking
+    MATLABFLAG_MEDIALAXIS_FLAG_CHECK_INPUTS = getenv("MATLABFLAG_MEDIALAXIS_FLAG_CHECK_INPUTS");
+    MATLABFLAG_MEDIALAXIS_FLAG_DO_DEBUG = getenv("MATLABFLAG_MEDIALAXIS_FLAG_DO_DEBUG");
+    if ~isempty(MATLABFLAG_MEDIALAXIS_FLAG_CHECK_INPUTS) && ~isempty(MATLABFLAG_MEDIALAXIS_FLAG_DO_DEBUG)
+        flag_do_debug = str2double(MATLABFLAG_MEDIALAXIS_FLAG_DO_DEBUG);
+        flag_check_inputs  = str2double(MATLABFLAG_MEDIALAXIS_FLAG_CHECK_INPUTS);
+    end
+end
+
+% flag_do_debug = 1;
+
+if flag_do_debug % If debugging is on, print on entry/exit to the function
+    st = dbstack; %#ok<*UNRCH>
+    fprintf(1,'STARTING function: %s, in file: %s\n',st(1).name,st(1).file);
+    debug_figNum = 999978; %#ok<NASGU>
+else
+    debug_figNum = []; %#ok<NASGU>
+end
+
+%% check input arguments?
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   _____                   _
+%  |_   _|                 | |
+%    | |  _ __  _ __  _   _| |_ ___
+%    | | | '_ \| '_ \| | | | __/ __|
+%   _| |_| | | | |_) | |_| | |_\__ \
+%  |_____|_| |_| .__/ \__,_|\__|___/
+%              | |
+%              |_|
+% See: http://patorjk.com/software/taag/#p=display&f=Big&t=Inputs
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+if 0==flag_max_speed
+    if flag_check_inputs
+        fcn_INTERNAL_checkGraph(adjacency_matrix, triangle_chains, nodes, xcc, ycc);
+        if ~isempty(shrunk_polytopes) && (~isstruct(shrunk_polytopes) || ~isfield(shrunk_polytopes,'vertices'))
+            error('MedialAxis:pruneGraph:badPolytopes','shrunk_polytopes must be a structure array with the field vertices, or [].');
+        end
+    end
+end
+
+% Does user want to show the plots?
+flag_do_plots = 0; % Default is to NOT show plots
+if (0==flag_max_speed) && ~isempty(options.FigNum)
+    figNum = options.FigNum;
+    flag_do_plots = 1;
+end
+
+%% Main code
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   __  __       _
+%  |  \/  |     (_)
+%  | \  / | __ _ _ _ __
+%  | |\/| |/ _` | | '_ \
+%  | |  | | (_| | | | | |
+%  |_|  |_|\__,_|_|_| |_|
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% need to store previous state of triangle_chains struct to check for convergence
+prev_triangle_chains = nan; % initialize the previous triangle_chains structure to nothing until we iterate the pruning once
+% need to repeat the removal of through nodes and the pruning of dead ends until the triangle_chains structure stops changing
+while ~isequal(triangle_chains,prev_triangle_chains)
+    %% compute branching factor (connectivity)
+    % branching factor is the number of nodes connected to each node
+    branching_factor_outbound = sum(adjacency_matrix,2)-1; % number of destination nodes per node (excluding self)
+    branching_factor_inbound = [sum(adjacency_matrix,1)-1]'; % number of departing nodes per node (excluding self)
+    % need to compare the sum of the rows and the sum of the columns.
+    % This will tell us inbound and outbound connections per node in an asymmetric graph
+    % if a node has 2 in but 3 out we would want to treat it as 3-connected becuase it does serve that role in one direction
+    % i.e. a nodes connectedness is determined by its max connectedness of max{in,out}
+    max_branching_factor = max(branching_factor_inbound,branching_factor_outbound);
+    %% remove through-put nodes
+    prev_triangle_chains = triangle_chains; % store the current triangle chain structure before we modify it
+    [adjacency_matrix, triangle_chains, nodes] = fcn_MedialAxis_removeThroughNodes(adjacency_matrix, triangle_chains, nodes, max_branching_factor, FigNum=-1);
+    % TODO @sjharnett do we want to set these to zero/empty or actually remove them? Removing would require re-indexing
+    %% remove dead ends
+    [adjacency_matrix, triangle_chains, nodes] = fcn_MedialAxis_removeDeadEnds(adjacency_matrix, triangle_chains, nodes, max_branching_factor, FigNum=-1);
+end % end outer while loop that loops until convergence occurs
+
+%% Plot the results (for debugging)?
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   _____       _
+%  |  __ \     | |
+%  | |  | | ___| |__  _   _  __ _
+%  | |  | |/ _ \ '_ \| | | |/ _` |
+%  | |__| |  __/ |_) | |_| | (_| |
+%  |_____/ \___|_.__/ \__,_|\__, |
+%                            __/ |
+%                           |___/
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+if flag_do_plots
+
+    axesHandle = fcn_MedialAxis_plotGraph(triangle_chains, nodes, xcc, ycc, Polytopes=shrunk_polytopes, FigNum=figNum);
+    title(axesHandle,'Medial axis graph after pruning');
+end
+
+if flag_do_debug
+    fprintf(1,'ENDING function: %s, in file: %s\n\n',st(1).name,st(1).file);
+end
+
+end % Ends main function
+
+%% Functions follow
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   ______                _   _
+%  |  ____|              | | (_)
+%  | |__ _   _ _ __   ___| |_ _  ___  _ __  ___
+%  |  __| | | | '_ \ / __| __| |/ _ \| '_ \/ __|
+%  | |  | |_| | | | | (__| |_| | (_) | | | \__ \
+%  |_|   \__,_|_| |_|\___|\__|_|\___/|_| |_|___/
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%% fcn_INTERNAL_checkGraph
+function fcn_INTERNAL_checkGraph(adjacency_matrix, triangle_chains, nodes, xcc, ycc)
+% Stops with an error if the parts of a medial axis graph do not fit together
+numNodes = numel(nodes);
+if ~(isnumeric(adjacency_matrix) || islogical(adjacency_matrix)) || ~isequal(size(adjacency_matrix),[numNodes numNodes])
+    error('MedialAxis:pruneGraph:badGraph','adjacency_matrix must be square, with one row per entry of nodes.');
+end
+if ~iscell(triangle_chains) || size(triangle_chains,2)<3
+    error('MedialAxis:pruneGraph:badGraph','triangle_chains must be a cell array of at least 3 columns.');
+end
+if ~isnumeric(xcc) || ~isnumeric(ycc) || numel(xcc)~=numel(ycc)
+    error('MedialAxis:pruneGraph:badGraph','xcc and ycc must be numbers, one of each per triangle.');
+end
+end % Ends fcn_INTERNAL_checkGraph

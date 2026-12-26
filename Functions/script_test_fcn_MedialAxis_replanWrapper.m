@@ -1,5 +1,7 @@
 % script_test_fcn_MedialAxis_replanWrapper
 % Tests: fcn_MedialAxis_replanWrapper
+%
+% IVSG template: test script v1.2 (2026-12-12)
 
 % REVISION HISTORY:
 % 2026_12_23 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
@@ -7,9 +9,10 @@
 % 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - Added the BUG cases for B002: replanning a second time
 % - Added the BUG case for B003: which way was ahead
+% - Added cases for the plot, a wrong input and fast mode (IVSG template)
 
 % TO DO:
-% - The function has no fast mode, so there are no FAST cases
+% - (fill in items here)
 
 %% Set up the workspace
 close all
@@ -19,7 +22,7 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 %% DEMO case: a blocked corridor, and the way around it
-fig_num = 10001;
+figNum = 10001;
 global denylist_route_chain_ids % the functions keep blocked corridors in this variable
 denylist_route_chain_ids = [];   % forget those of earlier runs
 [polytope_vertices, boundary_verts] = fcn_INTERNAL_fourBoxes;
@@ -30,7 +33,7 @@ first_route = fcn_MedialAxis_plannerWrapper(polytope_vertices, [0.5 2.5], finish
 replan_point = [3.5 5];
 [route_full, route_length] = fcn_MedialAxis_replanWrapper(replan_point, finish_xy, 0, 1);
 
-figure(fig_num); clf; hold on; axis equal;
+figure(figNum); clf; hold on; axis equal;
 cellfun(@(v) fill(v(:,1),v(:,2),[0.7 0.7 1]), polytope_vertices);
 plot(first_route(:,1),first_route(:,2),'k-','LineWidth',2);
 plot(route_full(:,1),route_full(:,2),'g--','LineWidth',2);
@@ -44,12 +47,73 @@ assert(route_length>19 && route_length<21); % back, around one box, and on
 %% Tests: figures start with 2
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-% (none yet)
+%% TEST case: the plot goes into the figure asked for
+figNum = 20101;
+box = [0 0; 3.5 0; 3.5 3.5; 0 3.5]; % four equal boxes, with corridors 1 wide
+boxes = {box+[1 1], box+[5.5 1], box+[1 5.5], box+[5.5 5.5]};
+room = [0 0; 10 0; 10 10; 0 10];
+% each case first plans, then finds the way blocked at (3.5, 5)
+fcn_MedialAxis_plannerWrapper(boxes, [0.5 2.5], [7.5 5], room, 0, 1, FigNum=-1); % each case replans the same plan
+[routeXY, routeLength, narrowest] = fcn_MedialAxis_replanWrapper([3.5 5], [7.5 5], 0, 1, FigNum=figNum);
+figHandle = findall(groot,'Type','figure','Number',figNum);
+assert(isscalar(figHandle) && ~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: a wrong input is an error with its own ID
+box = [0 0; 3.5 0; 3.5 3.5; 0 3.5]; % four equal boxes, with corridors 1 wide
+boxes = {box+[1 1], box+[5.5 1], box+[1 5.5], box+[5.5 5.5]};
+room = [0 0; 10 0; 10 10; 0 10];
+% each case first plans, then finds the way blocked at (3.5, 5)
+didError = false;
+try
+    fcn_MedialAxis_replanWrapper([3.5 5 0], [7.5 5], 0, 1);
+catch ME
+    didError = true;
+    assert(strcmp(ME.identifier,'MedialAxis:replanWrapper:badPoint'));
+end
+assert(didError);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Fast mode tests: figures start with 8
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% (none: see TO DO)
+
+%% FAST case: no figure, and fast mode, give the same results
+figNum = 80001;
+close all;
+box = [0 0; 3.5 0; 3.5 3.5; 0 3.5]; % four equal boxes, with corridors 1 wide
+boxes = {box+[1 1], box+[5.5 1], box+[1 5.5], box+[5.5 5.5]};
+room = [0 0; 10 0; 10 10; 0 10];
+% each case first plans, then finds the way blocked at (3.5, 5)
+fcn_MedialAxis_plannerWrapper(boxes, [0.5 2.5], [7.5 5], room, 0, 1, FigNum=-1); % each case replans the same plan
+[routeXY, routeLength, narrowest] = fcn_MedialAxis_replanWrapper([3.5 5], [7.5 5], 0, 1, FigNum=[]);
+results.routeXY = routeXY; results.routeLength = routeLength; results.narrowest = narrowest;
+fcn_MedialAxis_plannerWrapper(boxes, [0.5 2.5], [7.5 5], room, 0, 1, FigNum=-1); % each case replans the same plan
+[routeXY, routeLength, narrowest] = fcn_MedialAxis_replanWrapper([3.5 5], [7.5 5], 0, 1, FigNum=-1);
+assert(isequaln(routeXY,results.routeXY) && isequaln(routeLength,results.routeLength) && isequaln(narrowest,results.narrowest));
+assert(isempty(findall(groot,'Type','figure')));
+
+%% FAST case: compare the speeds
+figNum = 80003;
+Niterations = 20;
+box = [0 0; 3.5 0; 3.5 3.5; 0 3.5]; % four equal boxes, with corridors 1 wide
+boxes = {box+[1 1], box+[5.5 1], box+[1 5.5], box+[5.5 5.5]};
+room = [0 0; 10 0; 10 10; 0 10];
+% each case first plans, then finds the way blocked at (3.5, 5)
+fprintf(1,'Timing %.0f calls in each of two modes (a few seconds at most)...\n', Niterations);
+fcn_MedialAxis_plannerWrapper(boxes, [0.5 2.5], [7.5 5], room, 0, 1, FigNum=-1); % each case replans the same plan
+tic;
+for ith_test = 1:Niterations
+    fcn_MedialAxis_plannerWrapper(boxes, [0.5 2.5], [7.5 5], room, 0, 1, FigNum=-1);
+    [routeXY, routeLength, narrowest] = fcn_MedialAxis_replanWrapper([3.5 5], [7.5 5], 0, 1, FigNum=[]);
+end
+slowTime = toc;
+fcn_MedialAxis_plannerWrapper(boxes, [0.5 2.5], [7.5 5], room, 0, 1, FigNum=-1); % each case replans the same plan
+tic;
+for ith_test = 1:Niterations
+    fcn_MedialAxis_plannerWrapper(boxes, [0.5 2.5], [7.5 5], room, 0, 1, FigNum=-1);
+    [routeXY, routeLength, narrowest] = fcn_MedialAxis_replanWrapper([3.5 5], [7.5 5], 0, 1, FigNum=-1);
+end
+fastTime = toc;
+fprintf(1,'Average time per call (ms): (planning anew each time) normal %.3f, fast mode %.3f\n',1000*slowTime/Niterations,1000*fastTime/Niterations);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Bug cases: figures start with 9

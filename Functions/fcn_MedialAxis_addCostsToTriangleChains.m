@@ -1,4 +1,4 @@
-function [triangle_chains, max_side_lengths_per_tri] = fcn_MedialAxis_addCostsToTriangleChains(triangle_chains, nodes, xcc, ycc, tr, shrunk_polytopes, varargin)
+function [triangle_chains, max_side_lengths_per_tri] = fcn_MedialAxis_addCostsToTriangleChains(triangle_chains, nodes, xcc, ycc, tr, shrunk_polytopes, flag_do_plot, options)
 % fcn_MedialAxis_addCostsToTriangleChains
 %
 % This function appends triangle_chains data structure of the the medial axis graph
@@ -8,8 +8,12 @@ function [triangle_chains, max_side_lengths_per_tri] = fcn_MedialAxis_addCostsTo
 %
 % FORMAT:
 %
-% [triangle_chains, max_side_lengths_per_tri] = fcn_MedialAxis_addCostsToTriangleChains(triangle_chains, nodes, xcc, ycc, tr, shrunk_polytopes, varargin)
+%       [triangle_chains, max_side_lengths_per_tri] = ...
+%           fcn_MedialAxis_addCostsToTriangleChains(...
+%           triangle_chains, nodes, xcc, ycc, tr, shrunk_polytopes, (FigNum=figNum))
 %
+% The older form, with a 1 or 0 by position after the last input for a plot or
+% none (flag_do_plot), still works. It will be removed later.
 %
 % INPUTS:
 %
@@ -35,8 +39,11 @@ function [triangle_chains, max_side_lengths_per_tri] = fcn_MedialAxis_addCostsTo
 %
 %    shrunk_polytopes: the polytope struct array
 %
-%   (optional arguments)
-%   flag_do_plot: a 1 or 0 for flagging plotting on or off.  If ommitted, it is assumed to be 0.
+%    (OPTIONAL INPUTS, given as Name=Value pairs)
+%
+%    FigNum: a figure number to plot results. If set to -1, skips any
+%      input checking or debugging, no figures will be generated, and sets
+%      up code to maximize speed.
 %
 % OUTPUTS:
 %    Useful variables for outputs: N - number of nodes, M - number of edges, P_M - number of triangles
@@ -49,170 +56,205 @@ function [triangle_chains, max_side_lengths_per_tri] = fcn_MedialAxis_addCostsTo
 %      The 4th column contains the estimated corridor width (the minimum lateral free space a vehicle
 %      would have when routing down the edge) and the 5th column contains the length of the edge.
 %
-%    max_side_lengths_per_tri: a Qx1 array of doubles.  The double is the length of the shortest
+%    max_side_lengths_per_tri: a Qx1 array of doubles.  The double is the length of the longest
 %      side of each triangle.
 %
 %
 % DEPENDENCIES:
 %
+%    fcn_MedialAxis_plotGraph
 %
 % EXAMPLES:
 %
-% See the script: script_study_voronoi_planning* for examples of the script in use.
-%        script_study_voronoi_planning - basic example of medial axis planning
-%        ||_alt_paths - example of generating several paths from the start to the finish using different corridors
-%        ||_alt_paths_from_node - example of generating several paths from an arbitrary node to the finish using different corridors
-%        ||_alt_paths_local - example of generating several paths from an each node along the initial route to the finish.  This
-%                             script has a flag for which corridors are blocked on replanning: just the next segment in the
-%                             initial route, the entire initial route, or all previously calculated routes (initial and alternate)
-%        ||_hill - example of incorporating elevation into a medial axis graph.  This script is just a WIP demonstration
-% See ../Documentation/medial_axis_planning.pptx for a flow chart of the medial axis/voronoi planning stack
+%    See the script: script_test_fcn_MedialAxis_addCostsToTriangleChains
+%    for a full test suite. Documents/medial_axis_planning.pptx has a flow
+%    chart of the planner.
 %
 % This function was written Spring 2024 by Steve Harnett
 % Questions or comments? contact sjharnett@psu.edu
-
 %
+% IVSG template: function v1.2 (2026-12-16)
+
 % REVISION HISTORY:
 %
 % 2024, Spring by Steve Harnett
 % -- first write of function
 % 2026_12_24 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - The color limits are given their axes, so they cannot change another figure
-%
-% TO DO:
-%
-% -- fill in to-do items here.
-    %% check input arguments
-    if nargin < 6 || nargin > 7
-        error('Incorrect number of arguments');
-    end
-    % if there is no value in varargin...
-    if nargin == 6
-        % default is to assume convex obstacles as this is conservative
-        flag_do_plot = 0;
-    end
-    % if there is a value in varargin...
-    if nargin == 7
-        % check what it is
-        if varargin{1} == 1
-            % set concave flag if it was passed in
-            flag_do_plot = 1;
-        elseif varargin{1} == 0
-            flag_do_plot = 0;
-        else
-            % throw error if it was passed in with an incorrect value
-            error('optional argument is the plotting flag and can either be 1 or 0')
-        end
-    end
-    % to get corridor width:
-    % (1) need to get triangle side lengths
-    % (2) need to store the max side length of each triangle
-    % (3) need to store the min of these max side lengths for each triangle chain
-    %% get max length side for each triangle
-    max_side_lengths_per_tri = nan(size(tr,1),1); % initialize array to store max side of each tri
-    for my_tri = 1:size(tr,1) % loop over each triangle in the triangulation
-        my_connectivity = tr.ConnectivityList(my_tri,:); % find the 3 point IDs forming the tri
-        my_points = tr.Points(my_connectivity,:); % extract the points forming the tri
-        my_verts = [my_points; my_points(1,:)]; % duplicate first point to close the triangle
-        side_deltas = diff([my_verts(:,1) my_verts(:,2)]); % find x and y difference between each vertex
-        side_lengths = sqrt(side_deltas(:,1).^2 + side_deltas(:,2).^2); % find length from deltaX and deltaY
-        max_side_lengths_per_tri(my_tri) = max(side_lengths); % only need to store max length
-    end
-    %% store route segment length and corridor width for each triangle chain
-    for i = 1:(size(triangle_chains,1)) % for each triangle chain
-        % pop off a triangle chain
-        chain_of_note = triangle_chains{i,3};
-        if isempty(chain_of_note) % if the chain was deleted during pruning we skip it
-            triangle_chains{i,4} = nan; % just store nan in the corridor width column
-            triangle_chains{i,5} = nan; % just store nan in the chain length column
-            continue
-        end
-        % the min of the triangle "sizes" should be the tightest choke in that triangle chain
-        triangle_chains{i,4} = min(max_side_lengths_per_tri(chain_of_note));
-        % the cumulative length of all the distance between circumcenters is the triangle chain length
-        delta_x_and_y = diff([xcc(chain_of_note) ycc(chain_of_note)]);
-        triangle_chain_length = sum(sqrt(sum(delta_x_and_y.*delta_x_and_y,2)));
-        triangle_chains{i,5} = triangle_chain_length;
-    end
-    if flag_do_plot
-        axesHandle = axes('Parent',figure); hold on; box on; title('medial axis graph with corridor width expressed')
-        xlabel('x [km]')
-        ylabel('y [km]')
-        corridor_widths = [triangle_chains{:,4}]';
-        corridor_widths(isnan(corridor_widths)) = [];
-        max_corridor_width = 0.6*max(corridor_widths);
-        min_corridor_width = min(corridor_widths);
-        my_colormap = colormap(turbo);
-        num_colors = size(my_colormap,1);
-        for i = 1:(size(triangle_chains,1))
-            % pop off a triangle chain
-            chain_of_note = triangle_chains{i,3};
-            if isempty(chain_of_note)
-                continue
-            end
-            width_of_note = triangle_chains{i,4};
-            if width_of_note > max_corridor_width
-                width_of_note = max_corridor_width;
-            end
-            width_portion = (width_of_note-min_corridor_width)/(max_corridor_width-min_corridor_width);
-            if width_portion > 1
-                width_portion = 1;
-            end
-            width_portion_color_idx = round(width_portion*num_colors,0); % convert width_portion to an index in colormap
-            if width_portion_color_idx == 0
-                width_portion_color_idx = 1; % matlab is 1 indexed
-            end
-            width_color = my_colormap(width_portion_color_idx,:);
-            % plot the medial axis path between them (this is the curved path from the triangle chain)
-            plot(xcc(chain_of_note), ycc(chain_of_note), '--','LineWidth',2,'Color',width_color)
-        end
-        set(axesHandle,'CLim',[min_corridor_width max_corridor_width]);
-        c = colorbar;
-        xlabel('x [km]')
-        ylabel('y [km]')
-        ylabel(c,'corridor width [km]')
-        plot(xcc(nodes(~isnan(nodes))), ycc(nodes(~isnan(nodes))), '.k','MarkerSize',20) % plot 3 connected triangle circumcenters
-        for j = 2:length(shrunk_polytopes)
-            fill(shrunk_polytopes(j).vertices(:,1)',shrunk_polytopes(j).vertices(:,2),[0 0 1],'FaceAlpha',0.5)
-        end
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Moved from BoundedAStar to the MedialAxis repo
+% - In the IVSG template's form: input checks by MATLAB's own functions, fast
+%   % mode, and one plot, asked for with FigNum. Plot labels name no units
+% - The plot shows the corridor widths. fcn_MedialAxis_plotGraph shows the
+%   % lengths too, with ColorBy='length'
 
-        axesHandle = axes('Parent',figure); hold on; box on; title('medial axis graph with route segment length expressed')
-        lengths = [triangle_chains{:,5}]';
-        lengths(isnan(lengths)) = [];
-        max_length = max(lengths);
-        min_length = min(lengths);
-        my_colormap = colormap(turbo);
-        num_colors = size(my_colormap,1);
-        for i = 1:(size(triangle_chains,1))
-            % pop off a triangle chain
-            chain_of_note = triangle_chains{i,3};
-            if isempty(chain_of_note)
-                continue
-            end
-            length_of_note = triangle_chains{i,5};
-            if width_of_note > max_corridor_width
-                width_of_note = max_corridor_width;
-            end
-            length_portion = (length_of_note-min_length)/(max_length-min_length);
-            if length_portion > 1
-                length_portion = 1;
-            end
-            length_portion_color_idx = round(length_portion*num_colors,0); % convert length_portion to an index in colormap
-            if length_portion_color_idx == 0
-                length_portion_color_idx = 1; % matlab is 1 indexed
-            end
-            length_color = my_colormap(length_portion_color_idx,:);
-            % plot the medial axis path between them (this is the curved path from the triangle chain)
-            plot(xcc(chain_of_note), ycc(chain_of_note), '--','LineWidth',2,'Color',length_color)
-        end
-        set(axesHandle,'CLim',[min_length max_length]);
-        c = colorbar;
-        xlabel('x [km]')
-        ylabel('y [km]')
-        plot(xcc(nodes(~isnan(nodes))), ycc(nodes(~isnan(nodes))), '.k','MarkerSize',20) % plot 3 connected triangle circumcenters
-        ylabel(c,'path segment length [km]')
-        for j = 2:length(shrunk_polytopes)
-            fill(shrunk_polytopes(j).vertices(:,1)',shrunk_polytopes(j).vertices(:,2),[0 0 1],'FaceAlpha',0.5)
-        end
-    end % end flag_do_plot
+% TO-DO:
+%
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu
+% - (fill in items here)
+
+% Declare the inputs. This block only names the inputs and sets the option
+% defaults. The real input checks are in the gated section below, which can be
+% skipped with FigNum=-1 or with the MATLABFLAG_MEDIALAXIS_FLAG_CHECK_INPUTS
+% environment variable.
+arguments
+    triangle_chains
+    nodes
+    xcc
+    ycc
+    tr
+    shrunk_polytopes
+    flag_do_plot = [] % by position, as in older code: 1 to plot, 0 not to
+    options.FigNum = [] % Figure to plot into; [] for no plot, -1 for fast mode
 end
+
+% The older form: a 1 asks for a plot, in a new figure
+if isequal(flag_do_plot,1) && isempty(options.FigNum)
+    newFigure = figure;
+    options.FigNum = newFigure.Number;
+elseif ~isempty(flag_do_plot) && ~isequal(flag_do_plot,0) && ~isequal(flag_do_plot,1)
+    error('MedialAxis:addCostsToTriangleChains:badOption','flag_do_plot must be 1 or 0. Better: leave it out, and give FigNum.');
+end
+
+%% Debugging and Input checks
+
+% Check if flag_max_speed set. This occurs if the FigNum option is given
+% a value of -1, which is not a valid figure number.
+flag_max_speed = 0; % The default. This runs code with all error checking
+if isequal(options.FigNum,-1)
+    flag_do_debug = 0; % Flag to plot the results for debugging
+    flag_check_inputs = 0; % Flag to perform input checking
+    flag_max_speed = 1;
+else
+    % Check to see if we are externally setting debug mode to be "on"
+    flag_do_debug = 0; % Flag to plot the results for debugging
+    flag_check_inputs = 1; % Flag to perform input checking
+    MATLABFLAG_MEDIALAXIS_FLAG_CHECK_INPUTS = getenv("MATLABFLAG_MEDIALAXIS_FLAG_CHECK_INPUTS");
+    MATLABFLAG_MEDIALAXIS_FLAG_DO_DEBUG = getenv("MATLABFLAG_MEDIALAXIS_FLAG_DO_DEBUG");
+    if ~isempty(MATLABFLAG_MEDIALAXIS_FLAG_CHECK_INPUTS) && ~isempty(MATLABFLAG_MEDIALAXIS_FLAG_DO_DEBUG)
+        flag_do_debug = str2double(MATLABFLAG_MEDIALAXIS_FLAG_DO_DEBUG);
+        flag_check_inputs  = str2double(MATLABFLAG_MEDIALAXIS_FLAG_CHECK_INPUTS);
+    end
+end
+
+% flag_do_debug = 1;
+
+if flag_do_debug % If debugging is on, print on entry/exit to the function
+    st = dbstack; %#ok<*UNRCH>
+    fprintf(1,'STARTING function: %s, in file: %s\n',st(1).name,st(1).file);
+    debug_figNum = 999978; %#ok<NASGU>
+else
+    debug_figNum = []; %#ok<NASGU>
+end
+
+%% check input arguments?
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   _____                   _
+%  |_   _|                 | |
+%    | |  _ __  _ __  _   _| |_ ___
+%    | | | '_ \| '_ \| | | | __/ __|
+%   _| |_| | | | |_) | |_| | |_\__ \
+%  |_____|_| |_| .__/ \__,_|\__|___/
+%              | |
+%              |_|
+% See: http://patorjk.com/software/taag/#p=display&f=Big&t=Inputs
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+if 0==flag_max_speed
+    if flag_check_inputs
+        if ~iscell(triangle_chains) || size(triangle_chains,2)<3
+            error('MedialAxis:addCostsToTriangleChains:badGraph','triangle_chains must be a cell array of at least 3 columns.');
+        end
+        if ~isa(tr,'triangulation') || size(tr,1)~=numel(xcc) || numel(xcc)~=numel(ycc)
+            error('MedialAxis:addCostsToTriangleChains:badGraph','tr must be a triangulation, with one entry of xcc and ycc per triangle.');
+        end
+        if ~isempty(shrunk_polytopes) && (~isstruct(shrunk_polytopes) || ~isfield(shrunk_polytopes,'vertices'))
+            error('MedialAxis:addCostsToTriangleChains:badPolytopes','shrunk_polytopes must be a structure array with the field vertices, or [].');
+        end
+    end
+end
+
+% Does user want to show the plots?
+flag_do_plots = 0; % Default is to NOT show plots
+if (0==flag_max_speed) && ~isempty(options.FigNum)
+    figNum = options.FigNum;
+    flag_do_plots = 1;
+end
+
+%% Main code
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   __  __       _
+%  |  \/  |     (_)
+%  | \  / | __ _ _ _ __
+%  | |\/| |/ _` | | '_ \
+%  | |  | | (_| | | | | |
+%  |_|  |_|\__,_|_|_| |_|
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% to get corridor width:
+% (1) need to get triangle side lengths
+% (2) need to store the max side length of each triangle
+% (3) need to store the min of these max side lengths for each triangle chain
+%% get max length side for each triangle
+max_side_lengths_per_tri = nan(size(tr,1),1); % initialize array to store max side of each tri
+for my_tri = 1:size(tr,1) % loop over each triangle in the triangulation
+    my_connectivity = tr.ConnectivityList(my_tri,:); % find the 3 point IDs forming the tri
+    my_points = tr.Points(my_connectivity,:); % extract the points forming the tri
+    my_verts = [my_points; my_points(1,:)]; % duplicate first point to close the triangle
+    side_deltas = diff([my_verts(:,1) my_verts(:,2)]); % find x and y difference between each vertex
+    side_lengths = sqrt(side_deltas(:,1).^2 + side_deltas(:,2).^2); % find length from deltaX and deltaY
+    max_side_lengths_per_tri(my_tri) = max(side_lengths); % only need to store max length
+end
+%% store route segment length and corridor width for each triangle chain
+for i = 1:(size(triangle_chains,1)) % for each triangle chain
+    % pop off a triangle chain
+    chain_of_note = triangle_chains{i,3};
+    if isempty(chain_of_note) % if the chain was deleted during pruning we skip it
+        triangle_chains{i,4} = nan; % just store nan in the corridor width column
+        triangle_chains{i,5} = nan; % just store nan in the chain length column
+        continue
+    end
+    % the min of the triangle "sizes" should be the tightest choke in that triangle chain
+    triangle_chains{i,4} = min(max_side_lengths_per_tri(chain_of_note));
+    % the cumulative length of all the distance between circumcenters is the triangle chain length
+    delta_x_and_y = diff([xcc(chain_of_note) ycc(chain_of_note)]);
+    triangle_chain_length = sum(sqrt(sum(delta_x_and_y.*delta_x_and_y,2)));
+    triangle_chains{i,5} = triangle_chain_length;
+end
+
+%% Plot the results (for debugging)?
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   _____       _
+%  |  __ \     | |
+%  | |  | | ___| |__  _   _  __ _
+%  | |  | |/ _ \ '_ \| | | |/ _` |
+%  | |__| |  __/ |_) | |_| | (_| |
+%  |_____/ \___|_.__/ \__,_|\__, |
+%                            __/ |
+%                           |___/
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+if flag_do_plots
+
+    axesHandle = fcn_MedialAxis_plotGraph(triangle_chains, nodes, xcc, ycc, Polytopes=shrunk_polytopes, ColorBy='width', FigNum=figNum);
+    title(axesHandle,'Medial axis graph, colored by corridor width');
+end
+
+if flag_do_debug
+    fprintf(1,'ENDING function: %s, in file: %s\n\n',st(1).name,st(1).file);
+end
+
+end % Ends main function
+
+%% Functions follow
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%   ______                _   _
+%  |  ____|              | | (_)
+%  | |__ _   _ _ __   ___| |_ _  ___  _ __  ___
+%  |  __| | | | '_ \ / __| __| |/ _ \| '_ \/ __|
+%  | |  | |_| | | | | (__| |_| | (_) | | | \__ \
+%  |_|   \__,_|_| |_|\___|\__|_|\___/|_| |_|___/
+%
+% See: https://patorjk.com/software/taag/#p=display&f=Big&t=Functions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% (none)

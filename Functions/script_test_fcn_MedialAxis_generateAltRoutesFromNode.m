@@ -1,12 +1,16 @@
 % script_test_fcn_MedialAxis_generateAltRoutesFromNode
 % Tests: fcn_MedialAxis_generateAltRoutesFromNode
+%
+% IVSG template: test script v1.2 (2026-12-12)
 
 % REVISION HISTORY:
 % 2026_12_23 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - First write of this test, with answers worked out by hand
+% 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
+% - Added cases for the plot, a wrong input and fast mode (IVSG template)
 
 % TO DO:
-% - The function has no fast mode, so there are no FAST cases
+% - (fill in items here)
 
 %% Set up the workspace
 close all
@@ -47,12 +51,110 @@ assert(all(smallest_corridors>=1)); % no corridor is narrower than 1
 %% Tests: figures start with 2
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-% (none yet)
+%% TEST case: the plot goes into the figure asked for
+figNum = 20101;
+box = [0 0; 3.5 0; 3.5 3.5; 0 3.5]; % four equal boxes, with corridors 1 wide
+boxes = {box+[1 1], box+[5.5 1], box+[1 5.5], box+[5.5 5.5]};
+room = [0 0; 10 0; 10 10; 0 10];
+shapes = [{room}, boxes]; % the room comes first
+clear polytopes
+for ith_shape = numel(shapes):-1:1
+    polytopes(ith_shape).vertices = shapes{ith_shape}([1:end 1],:);
+end
+polytopes = fcn_MapGen_polytopesFillFieldsFromVertices(polytopes);
+[A0, chains0, nodes0, xcc, ycc, tr] = fcn_MedialAxis_makeAdjacencyMatrixAndTriangleChains(polytopes, 0.5, FigNum=-1);
+branching = max(sum(A0,2),sum(A0,1)')-1; % how many nodes each node is joined to
+[A1, chains1, nodes1] = fcn_MedialAxis_pruneGraph(A0, chains0, nodes0, xcc, ycc, polytopes, FigNum=-1);
+[chains2, sideLengths] = fcn_MedialAxis_addCostsToTriangleChains(chains1, nodes1, xcc, ycc, tr, polytopes, FigNum=-1);
+[A3, chains3, nodes3, startTri, startNode] = fcn_MedialAxis_addPointToAdjacencyMatrixAndTriangleChains([0.5 2.5], A1, chains2, nodes1, xcc, ycc, sideLengths, FigNum=-1);
+[A4, chains4, nodes4, finishTri, finishNode] = fcn_MedialAxis_addPointToAdjacencyMatrixAndTriangleChains([7.5 5], A3, chains3, nodes3, xcc, ycc, sideLengths, FigNum=-1);
+[routes, routeNodes, routeChains, narrowest, routeLengths] = fcn_MedialAxis_generateAltRoutesFromNode(find(~isnan(nodes1),1), A4, chains4, nodes4, xcc, ycc, [7.5 5], finishTri, finishNode, 1, 0, [], FigNum=figNum);
+figHandle = findall(groot,'Type','figure','Number',figNum);
+assert(isscalar(figHandle) && ~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: a wrong input is an error with its own ID
+box = [0 0; 3.5 0; 3.5 3.5; 0 3.5]; % four equal boxes, with corridors 1 wide
+boxes = {box+[1 1], box+[5.5 1], box+[1 5.5], box+[5.5 5.5]};
+room = [0 0; 10 0; 10 10; 0 10];
+shapes = [{room}, boxes]; % the room comes first
+clear polytopes
+for ith_shape = numel(shapes):-1:1
+    polytopes(ith_shape).vertices = shapes{ith_shape}([1:end 1],:);
+end
+polytopes = fcn_MapGen_polytopesFillFieldsFromVertices(polytopes);
+[A0, chains0, nodes0, xcc, ycc, tr] = fcn_MedialAxis_makeAdjacencyMatrixAndTriangleChains(polytopes, 0.5, FigNum=-1);
+branching = max(sum(A0,2),sum(A0,1)')-1; % how many nodes each node is joined to
+[A1, chains1, nodes1] = fcn_MedialAxis_pruneGraph(A0, chains0, nodes0, xcc, ycc, polytopes, FigNum=-1);
+[chains2, sideLengths] = fcn_MedialAxis_addCostsToTriangleChains(chains1, nodes1, xcc, ycc, tr, polytopes, FigNum=-1);
+[A3, chains3, nodes3, startTri, startNode] = fcn_MedialAxis_addPointToAdjacencyMatrixAndTriangleChains([0.5 2.5], A1, chains2, nodes1, xcc, ycc, sideLengths, FigNum=-1);
+[A4, chains4, nodes4, finishTri, finishNode] = fcn_MedialAxis_addPointToAdjacencyMatrixAndTriangleChains([7.5 5], A3, chains3, nodes3, xcc, ycc, sideLengths, FigNum=-1);
+didError = false;
+try
+    fcn_MedialAxis_generateAltRoutesFromNode(0, A4, chains4, nodes4, xcc, ycc, [7.5 5], finishTri, finishNode, 1, 0, []);
+catch ME
+    didError = true;
+    assert(strcmp(ME.identifier,'MedialAxis:generateAltRoutesFromNode:badNode'));
+end
+assert(didError);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Fast mode tests: figures start with 8
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% (none: see TO DO)
+
+%% FAST case: no figure, and fast mode, give the same results
+figNum = 80001;
+close all;
+box = [0 0; 3.5 0; 3.5 3.5; 0 3.5]; % four equal boxes, with corridors 1 wide
+boxes = {box+[1 1], box+[5.5 1], box+[1 5.5], box+[5.5 5.5]};
+room = [0 0; 10 0; 10 10; 0 10];
+shapes = [{room}, boxes]; % the room comes first
+clear polytopes
+for ith_shape = numel(shapes):-1:1
+    polytopes(ith_shape).vertices = shapes{ith_shape}([1:end 1],:);
+end
+polytopes = fcn_MapGen_polytopesFillFieldsFromVertices(polytopes);
+[A0, chains0, nodes0, xcc, ycc, tr] = fcn_MedialAxis_makeAdjacencyMatrixAndTriangleChains(polytopes, 0.5, FigNum=-1);
+branching = max(sum(A0,2),sum(A0,1)')-1; % how many nodes each node is joined to
+[A1, chains1, nodes1] = fcn_MedialAxis_pruneGraph(A0, chains0, nodes0, xcc, ycc, polytopes, FigNum=-1);
+[chains2, sideLengths] = fcn_MedialAxis_addCostsToTriangleChains(chains1, nodes1, xcc, ycc, tr, polytopes, FigNum=-1);
+[A3, chains3, nodes3, startTri, startNode] = fcn_MedialAxis_addPointToAdjacencyMatrixAndTriangleChains([0.5 2.5], A1, chains2, nodes1, xcc, ycc, sideLengths, FigNum=-1);
+[A4, chains4, nodes4, finishTri, finishNode] = fcn_MedialAxis_addPointToAdjacencyMatrixAndTriangleChains([7.5 5], A3, chains3, nodes3, xcc, ycc, sideLengths, FigNum=-1);
+[routes, routeNodes, routeChains, narrowest, routeLengths] = fcn_MedialAxis_generateAltRoutesFromNode(find(~isnan(nodes1),1), A4, chains4, nodes4, xcc, ycc, [7.5 5], finishTri, finishNode, 1, 0, [], FigNum=[]);
+results.routes = routes; results.routeNodes = routeNodes; results.routeChains = routeChains; results.narrowest = narrowest; results.routeLengths = routeLengths;
+[routes, routeNodes, routeChains, narrowest, routeLengths] = fcn_MedialAxis_generateAltRoutesFromNode(find(~isnan(nodes1),1), A4, chains4, nodes4, xcc, ycc, [7.5 5], finishTri, finishNode, 1, 0, [], FigNum=-1);
+assert(isequaln(routes,results.routes) && isequaln(routeNodes,results.routeNodes) && isequaln(routeChains,results.routeChains) && isequaln(narrowest,results.narrowest) && isequaln(routeLengths,results.routeLengths));
+assert(isempty(findall(groot,'Type','figure')));
+
+%% FAST case: compare the speeds
+figNum = 80003;
+Niterations = 20;
+box = [0 0; 3.5 0; 3.5 3.5; 0 3.5]; % four equal boxes, with corridors 1 wide
+boxes = {box+[1 1], box+[5.5 1], box+[1 5.5], box+[5.5 5.5]};
+room = [0 0; 10 0; 10 10; 0 10];
+shapes = [{room}, boxes]; % the room comes first
+clear polytopes
+for ith_shape = numel(shapes):-1:1
+    polytopes(ith_shape).vertices = shapes{ith_shape}([1:end 1],:);
+end
+polytopes = fcn_MapGen_polytopesFillFieldsFromVertices(polytopes);
+[A0, chains0, nodes0, xcc, ycc, tr] = fcn_MedialAxis_makeAdjacencyMatrixAndTriangleChains(polytopes, 0.5, FigNum=-1);
+branching = max(sum(A0,2),sum(A0,1)')-1; % how many nodes each node is joined to
+[A1, chains1, nodes1] = fcn_MedialAxis_pruneGraph(A0, chains0, nodes0, xcc, ycc, polytopes, FigNum=-1);
+[chains2, sideLengths] = fcn_MedialAxis_addCostsToTriangleChains(chains1, nodes1, xcc, ycc, tr, polytopes, FigNum=-1);
+[A3, chains3, nodes3, startTri, startNode] = fcn_MedialAxis_addPointToAdjacencyMatrixAndTriangleChains([0.5 2.5], A1, chains2, nodes1, xcc, ycc, sideLengths, FigNum=-1);
+[A4, chains4, nodes4, finishTri, finishNode] = fcn_MedialAxis_addPointToAdjacencyMatrixAndTriangleChains([7.5 5], A3, chains3, nodes3, xcc, ycc, sideLengths, FigNum=-1);
+fprintf(1,'Timing %.0f calls in each of two modes (a few seconds at most)...\n', Niterations);
+tic;
+for ith_test = 1:Niterations
+    [routes, routeNodes, routeChains, narrowest, routeLengths] = fcn_MedialAxis_generateAltRoutesFromNode(find(~isnan(nodes1),1), A4, chains4, nodes4, xcc, ycc, [7.5 5], finishTri, finishNode, 1, 0, [], FigNum=[]);
+end
+slowTime = toc;
+tic;
+for ith_test = 1:Niterations
+    [routes, routeNodes, routeChains, narrowest, routeLengths] = fcn_MedialAxis_generateAltRoutesFromNode(find(~isnan(nodes1),1), A4, chains4, nodes4, xcc, ycc, [7.5 5], finishTri, finishNode, 1, 0, [], FigNum=-1);
+end
+fastTime = toc;
+fprintf(1,'Average time per call (ms): normal %.3f, fast mode %.3f\n',1000*slowTime/Niterations,1000*fastTime/Niterations);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Bug cases: figures start with 9

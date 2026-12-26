@@ -1,14 +1,17 @@
 % script_test_fcn_MedialAxis_makeAdjacencyMatrixAndTriangleChains
 % Tests: fcn_MedialAxis_makeAdjacencyMatrixAndTriangleChains
+%
+% IVSG template: test script v1.2 (2026-12-12)
 
 % REVISION HISTORY:
 % 2026_12_23 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - First write of this test, with answers worked out by hand
 % 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
 % - Added the BUG case for B004: two junctions side by side
+% - Added cases for the plot, a wrong input and fast mode (IVSG template)
 
 % TO DO:
-% - The function has no fast mode, so there are no FAST cases
+% - (fill in items here)
 
 %% Set up the workspace
 close all
@@ -45,12 +48,86 @@ assert(max(abs(y(inCorridor)-5))<1e-9);
 %% Tests: figures start with 2
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-% (none yet)
+%% TEST case: the plot goes into the figure asked for
+figNum = 20101;
+box = [0 0; 3.5 0; 3.5 3.5; 0 3.5]; % four equal boxes, with corridors 1 wide
+boxes = {box+[1 1], box+[5.5 1], box+[1 5.5], box+[5.5 5.5]};
+room = [0 0; 10 0; 10 10; 0 10];
+shapes = [{room}, boxes]; % the room comes first
+clear polytopes
+for ith_shape = numel(shapes):-1:1
+    polytopes(ith_shape).vertices = shapes{ith_shape}([1:end 1],:);
+end
+polytopes = fcn_MapGen_polytopesFillFieldsFromVertices(polytopes);
+[A, chains, nodeList, x, y] = fcn_MedialAxis_makeAdjacencyMatrixAndTriangleChains(polytopes, 0.5, FigNum=figNum);
+figHandle = findall(groot,'Type','figure','Number',figNum);
+assert(isscalar(figHandle) && ~isempty(findobj(figHandle,'Type','axes')));
+
+%% TEST case: a wrong input is an error with its own ID
+box = [0 0; 3.5 0; 3.5 3.5; 0 3.5]; % four equal boxes, with corridors 1 wide
+boxes = {box+[1 1], box+[5.5 1], box+[1 5.5], box+[5.5 5.5]};
+room = [0 0; 10 0; 10 10; 0 10];
+shapes = [{room}, boxes]; % the room comes first
+clear polytopes
+for ith_shape = numel(shapes):-1:1
+    polytopes(ith_shape).vertices = shapes{ith_shape}([1:end 1],:);
+end
+polytopes = fcn_MapGen_polytopesFillFieldsFromVertices(polytopes);
+didError = false;
+try
+    fcn_MedialAxis_makeAdjacencyMatrixAndTriangleChains(polytopes, -1);
+catch ME
+    didError = true;
+    assert(strcmp(ME.identifier,'MedialAxis:makeAdjacencyMatrixAndTriangleChains:badOption'));
+end
+assert(didError);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Fast mode tests: figures start with 8
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% (none: see TO DO)
+
+%% FAST case: no figure, and fast mode, give the same results
+figNum = 80001;
+close all;
+box = [0 0; 3.5 0; 3.5 3.5; 0 3.5]; % four equal boxes, with corridors 1 wide
+boxes = {box+[1 1], box+[5.5 1], box+[1 5.5], box+[5.5 5.5]};
+room = [0 0; 10 0; 10 10; 0 10];
+shapes = [{room}, boxes]; % the room comes first
+clear polytopes
+for ith_shape = numel(shapes):-1:1
+    polytopes(ith_shape).vertices = shapes{ith_shape}([1:end 1],:);
+end
+polytopes = fcn_MapGen_polytopesFillFieldsFromVertices(polytopes);
+[A, chains, nodeList, x, y] = fcn_MedialAxis_makeAdjacencyMatrixAndTriangleChains(polytopes, 0.5, FigNum=[]);
+results.A = A; results.chains = chains; results.nodeList = nodeList; results.x = x; results.y = y;
+[A, chains, nodeList, x, y] = fcn_MedialAxis_makeAdjacencyMatrixAndTriangleChains(polytopes, 0.5, FigNum=-1);
+assert(isequaln(A,results.A) && isequaln(chains,results.chains) && isequaln(nodeList,results.nodeList) && isequaln(x,results.x) && isequaln(y,results.y));
+assert(isempty(findall(groot,'Type','figure')));
+
+%% FAST case: compare the speeds
+figNum = 80003;
+Niterations = 20;
+box = [0 0; 3.5 0; 3.5 3.5; 0 3.5]; % four equal boxes, with corridors 1 wide
+boxes = {box+[1 1], box+[5.5 1], box+[1 5.5], box+[5.5 5.5]};
+room = [0 0; 10 0; 10 10; 0 10];
+shapes = [{room}, boxes]; % the room comes first
+clear polytopes
+for ith_shape = numel(shapes):-1:1
+    polytopes(ith_shape).vertices = shapes{ith_shape}([1:end 1],:);
+end
+polytopes = fcn_MapGen_polytopesFillFieldsFromVertices(polytopes);
+fprintf(1,'Timing %.0f calls in each of two modes (a few seconds at most)...\n', Niterations);
+tic;
+for ith_test = 1:Niterations
+    [A, chains, nodeList, x, y] = fcn_MedialAxis_makeAdjacencyMatrixAndTriangleChains(polytopes, 0.5, FigNum=[]);
+end
+slowTime = toc;
+tic;
+for ith_test = 1:Niterations
+    [A, chains, nodeList, x, y] = fcn_MedialAxis_makeAdjacencyMatrixAndTriangleChains(polytopes, 0.5, FigNum=-1);
+end
+fastTime = toc;
+fprintf(1,'Average time per call (ms): normal %.3f, fast mode %.3f\n',1000*slowTime/Niterations,1000*fastTime/Niterations);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Bug cases: figures start with 9
