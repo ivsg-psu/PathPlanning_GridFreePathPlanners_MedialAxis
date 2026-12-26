@@ -11,7 +11,8 @@
 % - Added the BUG case for B003: which way was ahead
 % - Added cases for the plot, a wrong input and fast mode (IVSG template)
 % - Added cases for a finish in the blocked corridor (W006): stop, go around,
-%   % drive on, the distance to the blockage, and a replan after a stop
+%   % drive on, the distance to the blockage, and a replan after a stop, which
+%   % gives the same as without the stop
 
 % TO DO:
 % - (fill in items here)
@@ -121,6 +122,39 @@ fcn_MedialAxis_replanWrapper([3 5], finish_xy, 0, 1);
 [route_full, route_length, ~, replan_outcome] = fcn_MedialAxis_replanWrapper([3 5], [7.5 5], 0, 1);
 assert(strcmp(replan_outcome,'new route') && fcn_INTERNAL_staysOutOfBlockedPart(route_full));
 assert(route_length>18 && route_length<21); % back 2.5, around 13.5, and on 2.5
+
+%% TEST case: a stop, then a second call, equals that second call made first
+% The same route, and the same memory for later calls. Tried without and with a
+% corridor blocked earlier on the way
+global medial_axis_graph denylist_route_chain_ids
+[polytope_vertices, boundary_verts] = fcn_INTERNAL_fourBoxes;
+finish_xy = [3.5 5];
+secondCalls = {{'FinishInBlockedCorridor','stop'}, {'FinishInBlockedCorridor','go around'}, ...
+    {'FinishInBlockedCorridor','drive on'}, {'BlockageDistance',1}, {'BlockageDistance',3}};
+for flagBlockedEarlier = [false true]
+    for ith_call = 1:numel(secondCalls)
+        bothWays = cell(1,2);
+        for flagStopFirst = [false true]
+            if flagBlockedEarlier
+                % the left corridor is blocked: over the top, and in from the right
+                fcn_MedialAxis_plannerWrapper(polytope_vertices, [0.5 7.5], [0.5 2.5], boundary_verts, 0, 1);
+                fcn_MedialAxis_replanWrapper([0.5469 5.9375], finish_xy, 0, 1);
+                vehicle_xy = [4.5 5];
+            else
+                fcn_MedialAxis_plannerWrapper(polytope_vertices, [0.5 2.5], finish_xy, boundary_verts, 0, 1);
+                vehicle_xy = [1.5 5];
+            end
+            if flagStopFirst
+                [~, ~, ~, replan_outcome] = fcn_MedialAxis_replanWrapper(vehicle_xy, finish_xy, 0, 1);
+                assert(strcmp(replan_outcome,'stopped'));
+            end
+            [route_full, route_length, route_choke, replan_outcome] = fcn_MedialAxis_replanWrapper(vehicle_xy, finish_xy, 0, 1, secondCalls{ith_call}{:});
+            bothWays{1+flagStopFirst} = {route_full, route_length, route_choke, replan_outcome, medial_axis_graph, denylist_route_chain_ids};
+        end
+        assert(isequaln(bothWays{1}(1:4),bothWays{2}(1:4)), 'The routes differ, call %d', ith_call);
+        assert(isequaln(bothWays{1}(5:6),bothWays{2}(5:6)), 'The memory differs, call %d', ith_call);
+    end
+end
 
 %% TEST case: the finish so close ahead that no triangle is between
 % Both (3, 5) and (3.5, 5) are nearest to the triangle center at (3.19, 5)

@@ -39,7 +39,10 @@ function [route_full, route_length, route_choke, replan_outcome] = fcn_MedialAxi
 %      vehicle inside the corridor that is blocked. The vehicle then cannot
 %      know whether the blockage is before the finish or beyond it.
 %        'stop' (default): plan no new route. The outputs say so (see
-%          replan_outcome); it is not an error.
+%          replan_outcome); it is not an error. The caller then decides: end
+%          there, or call again from the same place with 'go around' or
+%          'drive on', or with BlockageDistance. That second call gives the
+%          same route as if it had been the first.
 %        'go around': take the blockage to be before the finish, and come to
 %          the finish from the corridor's other end. If the blockage is in
 %          fact beyond the finish, this way is not only longer: it meets the
@@ -75,7 +78,8 @@ function [route_full, route_length, route_choke, replan_outcome] = fcn_MedialAxi
 %
 %    replan_outcome: what came of it, as text:
 %        'new route': there is a route.
-%        'stopped': the finish is in the blocked corridor, and the choice was to stop.
+%        'stopped': the finish is in the blocked corridor, and the choice was to stop. To go on,
+%          call again with FinishInBlockedCorridor or BlockageDistance.
 %        'no way around': the finish is in the blocked corridor, and no open way leads to it.
 %      For the last two, route_full is empty, route_length and route_choke are NaN. The
 %      vehicle's old route is kept, so the function can be called again from the same place
@@ -403,7 +407,7 @@ is_same_corridor = blocked_places(:,1) == edge_that_failed;
 [~, earlier_locations] = ismember(blocked_places(:,2), failed_chain);
 blocked_places(is_same_corridor & (flag_drive_on | earlier_locations <= vehicle_location),:) = [];
 medial_axis_graph.blocked_places = [blocked_places; edge_that_failed, start_closest_tri, failed_chain(free_up_to)];
-denylist_route_chain_ids = [denylist_route_chain_ids(:)', edge_that_failed];
+denylist_route_chain_ids = unique([denylist_route_chain_ids(:)', edge_that_failed],'stable'); % once, also when reported again after a stop
 
 % The start and the finish have split their corridors in pieces, with new row
 % numbers. A piece of a blocked corridor is blocked too if it leads on from a
@@ -521,7 +525,9 @@ end
 if flag_do_plots
 
     axesHandle = fcn_MedialAxis_plotGraph(triangle_chains, nodes, xcc, ycc, FigNum=figNum);
-    if isempty(route_full)
+    if flag_stop
+        title(axesHandle,{'Stopped: the finish is in the blocked corridor','To go on: FinishInBlockedCorridor or BlockageDistance'});
+    elseif isempty(route_full)
         title(axesHandle,sprintf('No new route: %s',replan_outcome));
     elseif flag_drive_on
         title(axesHandle,'New route, straight on to the finish');

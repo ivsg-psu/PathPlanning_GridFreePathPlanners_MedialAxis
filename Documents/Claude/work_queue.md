@@ -1,5 +1,5 @@
 # Work queue: MedialAxis   (updated 2026-12-26)
-Next IDs: Q012 · S001 · W010 · D006 · T001 · B007 · L001 · R001
+Next IDs: Q012 · S001 · W010 · D007 · T001 · B007 · L001 · R001
 <!-- Kit v0.9. The kit's startup hook shows Claude this file from the top down to the Item notes, Finished or Done section, each line cut at about 260 characters: keep the important parts near the top, and every card shown (the start-up text ends with "cut for length" when it is not; long sections go below Item notes). The priorities are cards: skill session-handoff and its cards.md (template, fields, rules; Kit W084). Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -77,7 +77,7 @@ Next IDs: Q012 · S001 · W010 · D006 · T001 · B007 · L001 · R001
 *Longer records of cards, by ID, when a card would grow too long.*
 
 ### W006 A finish inside the blocked corridor, as solved
-Sean's answer is D005. `replanWrapper` has the options FinishInBlockedCorridor (stop, go around, drive on) and BlockageDistance, and a fourth output. Checked with a blockage put at a known place, in 1,245 cases on 60 maps, each before and beyond the finish: stop always stops; go around is right whenever the blockage is before the finish; drive on whenever it is beyond; BlockageDistance is right in both. As the Kit expected, going around with the blockage beyond the finish meets it from the other side: 1,243 of 1,245. Found on the way and fixed: vehicle and finish nearest to one triangle; a route that passed the finish or began toward the blockage; two triangles with one center, only one of them on the route ("not on the last route").
+Sean's answers are D005 and D006. A call after a stop was compared with the same call made first, 10,032 times: the same route and memory each time. `replanWrapper` has the options FinishInBlockedCorridor (stop, go around, drive on) and BlockageDistance, and a fourth output. Checked with a blockage put at a known place, in 1,245 cases on 60 maps, each before and beyond the finish: stop always stops; go around is right whenever the blockage is before the finish; drive on whenever it is beyond; BlockageDistance is right in both. As the Kit expected, going around with the blockage beyond the finish meets it from the other side: 1,243 of 1,245. Found on the way and fixed: vehicle and finish nearest to one triangle; a route that passed the finish or began toward the blockage; two triangles with one center, only one of them on the route ("not on the last route").
 In the series check, 25 routes around are 0.01 to 0.6 longer than its answer: the finish lies off the center line, and the route now ends beyond it instead of passing it. One "stopped" there is right: the finish is ahead, although nearest to the vehicle's own triangle.
 
 ### W007 One or two obstacles (B005), as solved

@@ -37,3 +37,8 @@ Affects: W001, W002. The download came to 10 libraries, 367 MB in `Utilities/` (
 The Kit's reading, not Sean's words: the default stop is only for a finish inside the blocked corridor; a stop is a result, not an error; when the distance to the blockage is given, it settles the case.
 Why: the cases arise under different circumstances.
 Affects: W006, `fcn_MedialAxis_replanWrapper`.
+
+## D006 · 2026-12-26 15:47 ET · Sean Brennan (in the Kit's chat; the words were passed on by the Kit's session)
+"Correct, stop only when the finish is in that corridor. This forces the user to decide whether to proceed, or even whether to call the function again with an optional input argument that specifies where the blockage is within the corridor."  ← Q009, confirms the reading in D005
+Why: the user decides whether to proceed.
+Affects: W006. A second call after a stop gives the same route, and leaves the same memory, as if it had been the first.

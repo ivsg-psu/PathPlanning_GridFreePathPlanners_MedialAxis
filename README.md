@@ -182,7 +182,7 @@ newRoute = fcn_MedialAxis_replanWrapper([0.5469 5.9375], [0.5 2.5], 0, 1, FigNum
 
 The planner remembers its graph and the blocked corridors between calls, in two global variables, `medial_axis_graph` and `denylist_route_chain_ids`. Every new plan with fcn_MedialAxis_plannerWrapper starts with all corridors open. Because of these variables, only one map can be used at a time.
 
-**The finish in the blocked corridor.** When the finish lies ahead of the vehicle in the same corridor that is blocked, the vehicle cannot know whether the blockage is before the finish or beyond it. By default fcn_MedialAxis_replanWrapper then plans no new route: the route is empty, and the fourth output is `'stopped'`. Two options change that:
+**The finish in the blocked corridor.** When the finish lies ahead of the vehicle in the same corridor that is blocked, the vehicle cannot know whether the blockage is before the finish or beyond it. By default fcn_MedialAxis_replanWrapper then plans no new route: the route is empty, and the fourth output is `'stopped'`. The caller then decides: end there, or call again from the same place with one of two options. The second call gives the same route as if it had been the first:
 
 * `FinishInBlockedCorridor`: `'stop'` (the default); `'go around'`, to come to the finish from the corridor's other end; or `'drive on'`, straight to the finish.
 * `BlockageDistance`: how far ahead the blockage is, if known. The planner then drives on if the blockage is beyond the finish, and goes around if it is before.
