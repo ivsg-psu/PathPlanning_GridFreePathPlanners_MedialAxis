@@ -1,5 +1,5 @@
 # Work queue: MedialAxis   (updated 2026-12-26)
-Next IDs: Q013 · S001 · W010 · D009 · T002 · B008 · L001 · R001
+Next IDs: Q013 · S001 · W010 · D010 · T002 · B008 · L001 · R001
 <!-- Kit v0.9. The kit's startup hook shows Claude this file from the top down to the Item notes, Finished or Done section, each line cut at about 260 characters: keep the important parts near the top, and every card shown (the start-up text ends with "cut for length" when it is not; long sections go below Item notes). The priorities are cards: skill session-handoff and its cards.md (template, fields, rules; Kit W084). Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -15,15 +15,16 @@ Next IDs: Q013 · S001 · W010 · D009 · T002 · B008 · L001 · R001
 - **the replan check**: a scratch script that compares each replan with the shortest way on the triangles, after taking out the stretches reported blocked.
 
 ## Priorities
-*As of: 2026-12-26 21:18*
+*As of: 2026-12-26 21:23*
 *One card per topic, its open W- and T-items inside, ranked in the user's order (#1 first); 7 cards or fewer recommended. Only this repo's own work. Fields and rules: skill session-handoff, cards.md.*
 
-(No open cards: the three goals are reached, and the first release is out.)
+(No open cards: goals G1 to G3 were reached on 2026-12-26, with the first release. New work starts a new card.)
 
 ## Waiting on the user
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix becomes a card.*
 ### Questions
 *Self-contained: files, items, options (recommended first), what each leads to.*
+- (none)
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
@@ -50,7 +51,7 @@ Sean's answers are D005 and D006. A call after a stop was compared with the same
 In the series check, 25 routes around are 0.01 to 0.6 longer than its answer: the finish lies off the center line, and the route now ends beyond it instead of passing it. One "stopped" there is right: the finish is ahead, although nearest to the vehicle's own triangle.
 
 ### W007 One or two obstacles (B005), as solved
-Two junctions joined only to each other, by two or three corridors, have one neighbor each, so `pruneGraph` took them for dead ends and removed everything. A node with one neighbor now counts as a dead end only if one corridor leads there. On 24 such maps all 149 judged replans were right; those with the finish in the blocked stretch (W006) are wrong there too.
+Two junctions joined only to each other, by two or three corridors, have one neighbor each, so `pruneGraph` took them for dead ends and removed everything. A node with one neighbor now counts as a dead end only if one corridor leads there. On 24 such maps all 149 judged replans were right; those with the finish in the blocked stretch were wrong then, and are solved by W006.
 
 ### W008 How the copy was compared with BoundedAStar's `main`
 From that repo's git log and file dates, not from GitHub: its branch started from `main` as pulled at 5:55 AM (5454e92), and none of the 24 planner files (functions, tests, README text, slides) was changed after that pull. A change on GitHub's `main` since then would not show.

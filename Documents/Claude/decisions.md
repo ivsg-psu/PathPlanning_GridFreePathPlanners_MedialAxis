@@ -52,3 +52,8 @@ Affects: B006, W009, W005.
 "Yes, start it": the install test with one download of the 10 libraries.  ← Q012 A
 Why: not given.
 Affects: W005. Also corrects the time in D007: Sean's answers came shortly before 4:59 PM, not about 4:20 PM (the Kit's correction).
+
+## D009 · 2026-12-26 21:23 ET · Sean Brennan (typed in this repo's chat)
+"No private files in this repo, confirmed."  ← Q005 A, now confirmed here
+Why: not given.
+Affects: the "Never open" section of CLAUDE.md.
