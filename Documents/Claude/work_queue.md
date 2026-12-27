@@ -15,26 +15,10 @@ Next IDs: Q013 · S001 · W010 · D009 · T002 · B008 · L001 · R001
 - **the replan check**: a scratch script that compares each replan with the shortest way on the triangles, after taking out the stretches reported blocked.
 
 ## Priorities
-*As of: 2026-12-26 20:44*
+*As of: 2026-12-26 21:18*
 *One card per topic, its open W- and T-items inside, ranked in the user's order (#1 first); 7 cards or fewer recommended. Only this repo's own work. Fields and rules: skill session-handoff, cards.md.*
 
-### #1 MedialAxis has its first release
-*Other repos can install the planner only from a release. BoundedAStar keeps its copy until there is one. No known faults are open.*
-- **Status:** Waiting
-- **Goal:** G1
-- **What:** Merge the branch and publish the first GitHub release, MedialAxis_2026_12_26.
-- **Why:** The installer downloads releases, and BoundedAStar's own copy goes only after a release exists.
-- **How:** Skill merge-and-release.
-- **Then:** Sean merges and publishes.
-- **Next by:** Sean
-- **Next:** merge and publish (MRG1, asked 2026-12-26)
-- **Sean's part:** Light: merge and publish, 10 min
-- **Duration:** Sean 10 min
-- **Can start:** now
-- **Waits on:** Sean's merge and release
-- **As of:** 2026-12-26 20:44
-- **W-items:**
-  - W005 (Sean, waiting): the first release is published; tested: an install into an empty folder downloaded 10 libraries (369 MB, 125 s), four demos and 281 of 281 test sections passed; Resumes when: `gh release list` shows MedialAxis_2026_12_26
+(No open cards: the three goals are reached, and the first release is out.)
 
 ## Waiting on the user
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix becomes a card.*
@@ -72,6 +56,7 @@ Two junctions joined only to each other, by two or three corridors, have one nei
 From that repo's git log and file dates, not from GitHub: its branch started from `main` as pulled at 5:55 AM (5454e92), and none of the 24 planner files (functions, tests, README text, slides) was changed after that pull. A change on GitHub's `main` since then would not show.
 
 ## Finished (newest first)
+- 2026-12-26 W005 The first release, MedialAxis_2026_12_26, is published (commit 9519e56, pull request 1) and shown as Latest on GitHub; `main` has the same files as the branch's last commit, a1b9916. Tested before: an install into an empty folder (10 libraries, 369 MB, 125 s), four demos, 281 of 281 test sections.
 - 2026-12-26 T001 The four demos, looked at by Sean: "Demos look right" (9:14 PM, in the Kit's chat; passed on by the Kit's session).
 - 2026-12-26 W009, B006, B007 A corridor reported blocked is closed from both ends; no route's last leg enters a stretch blocked from both ends; 'no way around' is a result for any finish.
 - 2026-12-26 W006 A finish inside the blocked corridor: stop, go around or drive on, and the distance to the blockage. New demo `finishBlocked`.

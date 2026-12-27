@@ -17,7 +17,7 @@
 
 ## Purpose
 MedialAxis plans a path along the middle of the corridors between obstacles, and replans when a corridor is blocked. It is for users of grid-free path planners who want alternate routes through other corridors. (from the Kit's setup message, 2026-12-26; BoundedAStar README_MEDIALAXIS.md:4)
-- **State (2026-12-26):** the planner came from BoundedAStar and works without it; no release yet. No known faults are open; limits are in README.md, "Known limits".
+- **State (2026-12-26):** the planner came from BoundedAStar and works without it; first release MedialAxis_2026_12_26. No known faults are open; limits are in README.md, "Known limits".
 
 ## Start here
 - State: `Documents/Claude/handoff.md`, `work_queue.md`, `decisions.md` (the kit's start-up hook, installed on each computer, shows Claude the top of the handoff and the open work at session start).
@@ -49,7 +49,7 @@ MedialAxis plans a path along the middle of the corridors between obstacles, and
 
 ## Related repos
 - Change requests to any repo go to the shared folder `%USERPROFILE%\Desktop\Claude\Requests\<that repo>\`, never into that repo (skill `change-requests`, KIT-D052).   <!-- kit line: update_repo_kit.ps1 keeps it current -->
-- BoundedAStar (`ivsg-psu/PathPlanning_GridFreePathPlanners_BoundedAStar`; read only from here): where the planner came from (commit dd374e3). It keeps its copy until this repo has a release, and its 7 studies use the planner.
+- BoundedAStar (`ivsg-psu/PathPlanning_GridFreePathPlanners_BoundedAStar`; read only from here): where the planner came from (commit dd374e3). It still has its own copy, which it can now replace by the release (its own decision); its 7 studies use the planner.
 - Libraries the planner uses:
   - MapGen: `fcn_MapGen_polytopesFillFieldsFromVertices`, `fcn_MapGen_polytopesIncreaseVertexCount`.
   - PlannerTools: `fcn_PlannerTools_checkReachability`.
