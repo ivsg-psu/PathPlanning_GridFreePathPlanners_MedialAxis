@@ -1,12 +1,12 @@
-# Handoff — 2026-12-24 21:16 ET
-Was doing: release Templates_2026_12_24b (template v1.10: W052, W054, W055), ready for Sean's merge (MRG006, D040). Sean's other items of 20:59 are done or waiting: see the cards.
-Files touched (uncommitted): none after this commit. Branch `claude/2026-12-24-records`.
-Running now: nothing.
-Next step: when Sean says it is merged and published, `git fetch origin`, check that the release is the latest and holds the tested content, then add Done and Check lines to five receipts: VDClass W060, AStar W015, Greedy W007, Dijkstra W008, Dijkstra W014. Close W052, W054, W055. Start a new branch from `origin/main`.
-Open questions: none.
-Waiting on the user: the merge and release (MRG006), T006 (title and color bar on screen), T007 (the OneDrive warning).
-Waiting on other repos: the kit, W053 (Taken as its W114) and W057 (a hook that refuses commits on `main`); DebugTools, W056 (a count of failed tests in the release check).
-Gotchas found this session: until DebugTools answers W056, read the release check's whole printout for "Failure Summary": it ends the same way when a test failed. A measured gap to a text's box is not a gap to the text: look at a picture too. Two Bash calls sent together can run one after the other, so they are no load on each other. MATLAB's default figure size follows the screen, so a test that depends on size sets its own.
-Not checked: the cloud-folder warning on a Mac. What slows the processor now and then (W060), and which screen MATLAB saw at 703 x 423 (W059).
-Commit message ready: none pending (all committed).
-Context not carried over: none.
+# Handoff — 2026-12-26 20:44 ET
+Was doing: W005, the first release. W006, W009 (B006, B007) are done; the install into an empty folder is tested. The merge and release are asked for (MRG1, release name MedialAxis_2026_12_26).
+Files touched (uncommitted): none after the release-notes commit (see git log).
+Running now: nothing
+Next step: when Sean says it is released, check once with `gh release list --limit 3`; then change the State line of CLAUDE.md ("no release yet"), close W005, and tell BoundedAStar (its requests REQ_MedialAxis_W001, W007, W009) that the release is there. New work before the merge goes on this branch.
+Open questions: none
+Waiting on the user: the merge and the release; the "Never open" line of CLAUDE.md, confirmed only through the Kit so far
+Gotchas found this session: a point's nearest triangle can be on either side of it, up to about 0.4 away on the test map: compare places along the center line, not triangles. A check that finds no way itself must flag a route, not pass it. After a new route, a report from the same place means the way ahead on that new route.
+Not checked: BoundedAStar's studies with this version. (Template v1.10 is the newest, by the Kit's reading of the Templates folder; the demos were looked at by Sean, T001.)
+Scratch tools worth keeping, in `Project_MedialAxis\scratch`: `claudeRun_plannerTests`, `claudeRun_judgeNew`, `claudeRun_judgeFew`, `claudeRun_judgeFinishAhead`, `claudeRun_simulate`, `claudeRun_w006Sections` (each section of the replan test on its own), `claudeRun_routesAfter`, `claudeRun_menu`, `claudeRun_releaseCheck`, `claudeRun_freshCopy`, `claudeRun_freshInstall` (downloads: ask first), `claudeRun_demoPictures`.
+Commit message ready: none pending
+Context not carried over: none
