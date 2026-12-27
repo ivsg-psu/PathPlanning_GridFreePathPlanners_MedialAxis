@@ -1,12 +1,12 @@
-# Handoff — 2026-12-26 16:12 ET
-Was doing: W006 (a finish inside the blocked corridor) after Sean's answer (D005): done, tested and committed on `claude/2026-12-26-kit-add`. W005: tested from a fresh copy with the libraries already here, 277 of 277 test sections.
-Files touched (uncommitted): none after the W006 commit (see git log).
+# Handoff — 2026-12-26 20:44 ET
+Was doing: W005, the first release. W006, W009 (B006, B007) are done; the install into an empty folder is tested. The merge and release are asked for (MRG1, release name MedialAxis_2026_12_26).
+Files touched (uncommitted): none after the release-notes commit (see git log).
 Running now: nothing
-Next step: when Q010 is answered (A): W009, first a failing test from the case in B006, then close the reverse row of a reported corridor in `replanWrapper` (whole, and its pieces that cross from beyond the free part to the place reported), then the replan checks. After that: `claudeRun_freshCopy`, the install test if Q011 is A, and the release request (skill merge-and-release, five lines).
-Open questions: Q010 (is a blocked corridor closed both ways), Q011 (download the libraries once more for the install test)
-Waiting on the user: Q010, Q011; the "Never open" line of CLAUDE.md, confirmed only through the Kit so far
-Gotchas found this session: a point's nearest triangle can be on either side of it, up to about 0.4 away on the test map: compare places along the center line, not triangles. Two triangles can have the same center. After a new route, a report from the same place means the way ahead on that new route.
-Not checked: the demos on a real screen; an install into an empty `Utilities` folder.
-Scratch tools worth keeping, in `Project_MedialAxis\scratch`: `claudeRun_plannerTests`, `claudeRun_judgeNew`, `claudeRun_judgeFew`, `claudeRun_judgeFinishAhead`, `claudeRun_w006Sections` (each section of the replan test on its own), `claudeRun_routesAfter`, `claudeRun_menu`, `claudeRun_releaseCheck`, `claudeRun_freshCopy`, `claudeRun_demoPictures`.
-Commit message ready: none pending. No release request until B006 is settled.
+Next step: when Sean says it is released, check once with `gh release list --limit 3`; then change the State line of CLAUDE.md ("no release yet"), close W005, and tell BoundedAStar (its requests REQ_MedialAxis_W001, W007, W009) that the release is there. New work before the merge goes on this branch.
+Open questions: none
+Waiting on the user: the merge and the release; T001 (look at the demos); the "Never open" line of CLAUDE.md, confirmed only through the Kit so far
+Gotchas found this session: a point's nearest triangle can be on either side of it, up to about 0.4 away on the test map: compare places along the center line, not triangles. A check that finds no way itself must flag a route, not pass it. After a new route, a report from the same place means the way ahead on that new route.
+Not checked: the demos on a real screen (T001); whether template v1.10 is still the newest.
+Scratch tools worth keeping, in `Project_MedialAxis\scratch`: `claudeRun_plannerTests`, `claudeRun_judgeNew`, `claudeRun_judgeFew`, `claudeRun_judgeFinishAhead`, `claudeRun_simulate`, `claudeRun_w006Sections` (each section of the replan test on its own), `claudeRun_routesAfter`, `claudeRun_menu`, `claudeRun_releaseCheck`, `claudeRun_freshCopy`, `claudeRun_freshInstall` (downloads: ask first), `claudeRun_demoPictures`.
+Commit message ready: none pending
 Context not carried over: none

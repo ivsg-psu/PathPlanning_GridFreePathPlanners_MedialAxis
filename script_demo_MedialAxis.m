@@ -25,15 +25,8 @@
 % Documentation_<Repo>_ReleaseNotes.md; README.md, "Making a release".)
 %
 % 2026_12_26 by Sean Brennan, sbrennan@psu.edu (drafted with Claude)
-% - First version of this repo, made from the IVSG template v1.10
-% - The medial-axis planner, 11 functions and their tests, came from
-%   % BoundedAStar, folder Functions/ToMedialPlanner
-% - The planner uses the AStar library, so BoundedAStar is not needed. Seven
-%   % bugs fixed (B001 to B007); functions in the template's form; one new
-%   % function, fcn_MedialAxis_plotGraph; four demos
-% - fcn_MedialAxis_replanWrapper: options FinishInBlockedCorridor and
-%   % BlockageDistance, and output replan_outcome, for a finish inside the
-%   % blocked corridor. The default is to stop
+% - Release MedialAxis_2026_12_26: first release, with the planner that came
+%   % from BoundedAStar
 
 % TO-DO:
 %

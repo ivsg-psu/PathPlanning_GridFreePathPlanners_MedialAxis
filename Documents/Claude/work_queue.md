@@ -1,5 +1,5 @@
 # Work queue: MedialAxis   (updated 2026-12-26)
-Next IDs: Q012 · S001 · W010 · D008 · T001 · B008 · L001 · R001
+Next IDs: Q013 · S001 · W010 · D009 · T002 · B008 · L001 · R001
 <!-- Kit v0.9. The kit's startup hook shows Claude this file from the top down to the Item notes, Finished or Done section, each line cut at about 260 characters: keep the important parts near the top, and every card shown (the start-up text ends with "cut for length" when it is not; long sections go below Item notes). The priorities are cards: skill session-handoff and its cards.md (template, fields, rules; Kit W084). Claude updates the ID ledger in the same edit that assigns an ID. -->
 
 ## Goals
@@ -15,26 +15,26 @@ Next IDs: Q012 · S001 · W010 · D008 · T001 · B008 · L001 · R001
 - **the replan check**: a scratch script that compares each replan with the shortest way on the triangles, after taking out the stretches reported blocked.
 
 ## Priorities
-*As of: 2026-12-26 17:09*
+*As of: 2026-12-26 20:44*
 *One card per topic, its open W- and T-items inside, ranked in the user's order (#1 first); 7 cards or fewer recommended. Only this repo's own work. Fields and rules: skill session-handoff, cards.md.*
 
 ### #1 MedialAxis has its first release
 *Other repos can install the planner only from a release. BoundedAStar keeps its copy until there is one. No known faults are open.*
-- **Status:** Active
+- **Status:** Waiting
 - **Goal:** G1
-- **What:** Test the install into an empty folder, then ask for the merge and the first GitHub release.
+- **What:** Merge the branch and publish the first GitHub release, MedialAxis_2026_12_26.
 - **Why:** The installer downloads releases, and BoundedAStar's own copy goes only after a release exists.
 - **How:** Skill merge-and-release.
 - **Then:** Sean merges and publishes.
-- **Next by:** Claude
-- **Next:** the install test with an empty `Utilities` (Q011 A)
+- **Next by:** Sean
+- **Next:** look at the demos (T001), then merge and publish (MRG1, asked 2026-12-26)
 - **Sean's part:** Light: look at the demos once, merge and publish, 15 min
-- **Duration:** Claude 15 min (a guess), Sean 15 min
+- **Duration:** Sean 15 min
 - **Can start:** now
-- **Waits on:** nothing
-- **As of:** 2026-12-26 17:09
+- **Waits on:** Sean's merge and release
+- **As of:** 2026-12-26 20:44
 - **W-items:**
-  - W005 (Claude, active): the first release is published and installs cleanly; next: the install with an empty `Utilities`, then the release request
+  - W005 (Sean, waiting): the first release is published; tested: an install into an empty folder downloaded 10 libraries (369 MB, 125 s), four demos and 281 of 281 test sections passed; Resumes when: `gh release list` shows MedialAxis_2026_12_26
 
 ## Waiting on the user
 *Only what is still undecided or untested; answered items come off as soon as they are read. A BUG answer closes the test and the fix becomes a card.*
@@ -43,7 +43,7 @@ Next IDs: Q012 · S001 · W010 · D008 · T001 · B008 · L001 · R001
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
-- 
+- **T001** Look at the four demos once, for feel and look (Claude has only seen them hidden): run `script_demo_MedialAxis` from the repo root, click "Play all", and judge whether the text is easy to follow at the playing speed, and whether routes, crosses and the vehicle stand out. (W005)
 
 ## Bugs (open)
 *Full B-items are kept here until closed (skill debugging).*
@@ -58,7 +58,7 @@ Next IDs: Q012 · S001 · W010 · D008 · T001 · B008 · L001 · R001
 
 ### W009 Blocked corridors closed both ways (B006), and B007, as solved
 Sean's answer is D007. `replanWrapper` keeps, for each report, the place up to which the corridor is free. A row, or a piece of one, that goes from the free part to beyond it, in either direction, is closed. So the way back out stays open, and so does the way in from the far end to a finish beyond the free part. B007 went with it, because the true places of vehicle and finish are compared, not those of their triangles. When no way is left, a caller who asks for the fourth output gets 'no way around' for any finish; without it, the old error stays.
-The replan check was corrected first: it had counted a route as right when it found no way itself. On the version before the fix it then flagged 7 routes (6 of B007, 1 also of B006). After the fix, on 1,533 replans (1,012 new routes, the rest refusals): all 544 with the finish elsewhere are right, and no route drives a blocked stretch backward. Of 989 with the finish in a blocked corridor 961 are right, 24 are up to 0.6 longer for the reason given under W006, and 4 are the check's own coarseness (nearest triangle, not true place): one refusal and three routes, all four right by the true places.
+The replan check was corrected first: it had counted a route as right when it found no way itself. On the version before the fix it then flagged 7 routes (6 of B007 and 1 of B006). After the fix, on 1,533 replans (1,012 new routes, the rest refusals): all 544 with the finish elsewhere are right, and no route drives a blocked stretch backward. Of 989 with the finish in a blocked corridor 961 are right, 24 are up to 0.6 longer for the reason given under W006, and 4 are the check's own coarseness (nearest triangle, not true place): one refusal and three routes, all four right by the true places.
 New check, `claudeRun_simulate`: a vehicle drives 720 trips twice, on 60 maps with 1 to 5 real blockages each, once knowing the distance to each blockage and once going around. It reached the finish or was refused in agreement with an independent graph every time, and met no blockage twice. The version before stopped with the error in 149 of the 1,440 trips and met one blockage twice.
 
 ### W006 A finish inside the blocked corridor, as solved

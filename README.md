@@ -217,7 +217,26 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 ## Release notes
 
-No release yet. What is being prepared is in the revision history of script_demo_MedialAxis.m.
+### MedialAxis_2026_12_26
+
+The first release of the medial-axis planner as its own library. It came from the BoundedAStar repo, and works without it.
+
+What's new, compared with the planner in BoundedAStar:
+
+* **The finish in the blocked corridor.** `fcn_MedialAxis_replanWrapper` stops by default, and says so in a new fourth output. New options: `FinishInBlockedCorridor` (`'stop'`, `'go around'`, `'drive on'`) and `BlockageDistance`.
+* **No way left.** The fourth output says `'no way around'`. Calls without that output get the error as before.
+* **One plot for all functions**, asked for with `FigNum`, in the new function `fcn_MedialAxis_plotGraph`. `FigNum=-1` is fast mode.
+* **Four demos**, in a menu.
+
+Fixed:
+
+* A new plan kept the corridors blocked on the last map.
+* A second replan could stop although a way exists, or drive through a corridor already reported blocked.
+* A replan could take the wrong end of the corridor for the way ahead.
+* A later route could drive a blocked corridor from its other end.
+* Maps with one or two obstacles, and maps with two junctions side by side, stopped the planner.
+
+What may change for code that used the planner in BoundedAStar: with the finish inside the blocked corridor, `fcn_MedialAxis_replanWrapper` now returns an empty route unless an option says otherwise. The names of the functions and their positional inputs are the same.
 
 <a href="#pathplanning_gridfreepathplanners_medialaxis">Back to top</a>
 

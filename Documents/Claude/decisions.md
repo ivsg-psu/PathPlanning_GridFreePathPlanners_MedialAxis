@@ -47,3 +47,8 @@ Affects: W006. A second call after a stop gives the same route, and leaves the s
 "No, close it both ways": no route may drive all of a reported stretch from its other end; driving in from the other end to a finish inside the corridor stays allowed. "Yes, once": download the 10 libraries one time, just before the release, into a test folder in `Project_MedialAxis\scratch`.  ← Q010 A, Q011 A
 Why: not given in the message.
 Affects: B006, W009, W005.
+
+## D008 · 2026-12-26, about 8:40 PM ET · Sean Brennan (clicked in this repo's chat)
+"Yes, start it": the install test with one download of the 10 libraries.  ← Q012 A
+Why: not given.
+Affects: W005. Also corrects the time in D007: Sean's answers came shortly before 4:59 PM, not about 4:20 PM (the Kit's correction).
