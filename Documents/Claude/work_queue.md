@@ -27,9 +27,9 @@ Next IDs: Q013 · S001 · W010 · D009 · T002 · B008 · L001 · R001
 - **How:** Skill merge-and-release.
 - **Then:** Sean merges and publishes.
 - **Next by:** Sean
-- **Next:** look at the demos (T001), then merge and publish (MRG1, asked 2026-12-26)
-- **Sean's part:** Light: look at the demos once, merge and publish, 15 min
-- **Duration:** Sean 15 min
+- **Next:** merge and publish (MRG1, asked 2026-12-26)
+- **Sean's part:** Light: merge and publish, 10 min
+- **Duration:** Sean 10 min
 - **Can start:** now
 - **Waits on:** Sean's merge and release
 - **As of:** 2026-12-26 20:44
@@ -43,7 +43,7 @@ Next IDs: Q013 · S001 · W010 · D009 · T002 · B008 · L001 · R001
 
 ### Tests to run
 *T-step ranges and the design file they are in.*
-- **T001** Look at the four demos once, for feel and look (Claude has only seen them hidden): run `script_demo_MedialAxis` from the repo root, click "Play all", and judge whether the text is easy to follow at the playing speed, and whether routes, crosses and the vehicle stand out. (W005)
+- (none)
 
 ## Bugs (open)
 *Full B-items are kept here until closed (skill debugging).*
@@ -72,6 +72,7 @@ Two junctions joined only to each other, by two or three corridors, have one nei
 From that repo's git log and file dates, not from GitHub: its branch started from `main` as pulled at 5:55 AM (5454e92), and none of the 24 planner files (functions, tests, README text, slides) was changed after that pull. A change on GitHub's `main` since then would not show.
 
 ## Finished (newest first)
+- 2026-12-26 T001 The four demos, looked at by Sean: "Demos look right" (9:14 PM, in the Kit's chat; passed on by the Kit's session).
 - 2026-12-26 W009, B006, B007 A corridor reported blocked is closed from both ends; no route's last leg enters a stretch blocked from both ends; 'no way around' is a result for any finish.
 - 2026-12-26 W006 A finish inside the blocked corridor: stop, go around or drive on, and the distance to the blockage. New demo `finishBlocked`.
 - 2026-12-26 DebugTools' release check: 262 of 262 test sections pass, no warnings left (run without the installer).
